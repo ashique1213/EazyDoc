@@ -41,6 +41,7 @@ export default function BranchBrandingPage() {
       }
     };
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSelectBranch = async (branchId: string) => {

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { subscriptionsApi } from "../api";
 import type {
   AdminOverridePayload,
+  ClinicEntitlementsSummary,
   SubscriptionEvent,
   SubscriptionStatus,
 } from "../types";
@@ -79,7 +80,7 @@ export function AdminSubscriptionTab() {
     },
   });
 
-  const handleOpenOverride = (subSummary: any) => {
+  const handleOpenOverride = (subSummary: ClinicEntitlementsSummary) => {
     setSelectedClinicId(subSummary.clinic_id);
     setOverrideStatus(subSummary.subscription?.status || "");
     setOverridePlanId("");
@@ -309,7 +310,7 @@ export function AdminSubscriptionTab() {
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {clinicSubs.map((sub: any) => (
+                {clinicSubs.map((sub: ClinicEntitlementsSummary) => (
                   <tr key={sub.clinic_id} className="hover:bg-muted/10">
                     <td className="py-3 px-4 font-semibold text-foreground">{sub.clinic_name}</td>
                     <td className="py-3 px-4 font-medium text-foreground">{sub.subscription?.plan_name}</td>

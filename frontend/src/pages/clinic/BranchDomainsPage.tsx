@@ -55,6 +55,7 @@ export default function BranchDomainsPage() {
       }
     };
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSelectBranch = async (branchId: string) => {

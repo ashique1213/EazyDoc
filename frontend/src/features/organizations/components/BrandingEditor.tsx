@@ -32,7 +32,7 @@ export const BrandingEditor: React.FC<BrandingEditorProps> = ({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleChange = (field: keyof ClinicBranding, value: any) => {
+  const handleChange = (field: keyof ClinicBranding, value: string | boolean | Record<string, string>) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -55,10 +55,11 @@ export const BrandingEditor: React.FC<BrandingEditorProps> = ({
       await onSave(formData);
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { error?: { white_label?: string; message?: string } } } };
       setError(
-        err?.response?.data?.error?.white_label ||
-          err?.response?.data?.error?.message ||
+        axiosError?.response?.data?.error?.white_label ||
+          axiosError?.response?.data?.error?.message ||
           "Failed to save branding settings."
       );
     } finally {
@@ -259,7 +260,7 @@ export const BrandingEditor: React.FC<BrandingEditorProps> = ({
                   <label className="block text-xs capitalize text-muted-foreground mb-0.5">{net}</label>
                   <input
                     type="url"
-                    value={(formData.social_links as any)?.[net] || ""}
+                    value={(formData.social_links as Record<string, string> | undefined)?.[net] || ""}
                     onChange={(e) => handleSocialChange(net, e.target.value)}
                     placeholder={`https://${net}.com/handle`}
                     className="w-full px-2.5 py-1.5 text-xs bg-background border rounded focus:ring-1 focus:ring-primary outline-none"

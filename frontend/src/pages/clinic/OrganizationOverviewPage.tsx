@@ -20,7 +20,7 @@ export default function OrganizationOverviewPage() {
     try {
       const data = await getOrganizations();
       setOrganizations(data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
     } finally {
       setLoading(false);
@@ -48,8 +48,9 @@ export default function OrganizationOverviewPage() {
       setEmail("");
       setPhone("");
       await loadData();
-    } catch (err: any) {
-      setError(err?.response?.data?.error?.name?.[0] || "Failed to create organization.");
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { error?: { name?: string[] } } } };
+      setError(axiosError?.response?.data?.error?.name?.[0] || "Failed to create organization.");
     } finally {
       setCreating(false);
     }

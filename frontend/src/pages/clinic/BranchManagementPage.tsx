@@ -45,7 +45,7 @@ export default function BranchManagementPage() {
           }
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
     } finally {
       setLoading(false);
@@ -54,6 +54,7 @@ export default function BranchManagementPage() {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleBranchSelect = async (branchId: string) => {
@@ -92,10 +93,11 @@ export default function BranchManagementPage() {
       setState("");
       setPincode("");
       await loadData();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { error?: { branch_limit?: string; message?: string } } } };
       setError(
-        err?.response?.data?.error?.branch_limit ||
-          err?.response?.data?.error?.message ||
+        axiosError?.response?.data?.error?.branch_limit ||
+          axiosError?.response?.data?.error?.message ||
           "Failed to add branch. Check subscription tier limits."
       );
     } finally {

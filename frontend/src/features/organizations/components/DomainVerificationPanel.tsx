@@ -32,10 +32,11 @@ export const DomainVerificationPanel: React.FC<DomainVerificationPanelProps> = (
     try {
       await onAddDomain(newDomain.trim(), isSubdomain);
       setNewDomain("");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { error?: { custom_domain?: string; domain_name?: string } } } };
       setError(
-        err?.response?.data?.error?.custom_domain ||
-          err?.response?.data?.error?.domain_name ||
+        axiosError?.response?.data?.error?.custom_domain ||
+          axiosError?.response?.data?.error?.domain_name ||
           "Failed to register domain."
       );
     } finally {
@@ -48,8 +49,9 @@ export const DomainVerificationPanel: React.FC<DomainVerificationPanelProps> = (
     setError(null);
     try {
       await onVerifyDomain(id);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "DNS Verification failed.");
+    } catch (err: unknown) {
+      const axiosError = err as { response?: { data?: { message?: string } } };
+      setError(axiosError?.response?.data?.message || "DNS Verification failed.");
     } finally {
       setVerifyingId(null);
     }
