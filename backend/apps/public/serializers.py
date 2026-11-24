@@ -165,10 +165,16 @@ class PublicClinicDoctorSummarySerializer(serializers.Serializer):
 
 class PublicClinicDetailSerializer(serializers.ModelSerializer):
     """
-    Detailed public clinic profile with affiliated verified practitioners.
+    Detailed public clinic profile with affiliated verified practitioners and custom branding.
     """
     logo = serializers.ImageField(read_only=True, allow_null=True)
     doctors = serializers.SerializerMethodField()
+    branch_code = serializers.CharField(read_only=True)
+    is_main_branch = serializers.BooleanField(read_only=True)
+    organization_name = serializers.CharField(source="organization.name", read_only=True, default=None)
+    organization_slug = serializers.CharField(source="organization.slug", read_only=True, default=None)
+    branding = serializers.SerializerMethodField()
+    settings = serializers.SerializerMethodField()
 
     class Meta:
         model = Clinic
@@ -176,6 +182,10 @@ class PublicClinicDetailSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "slug",
+            "branch_code",
+            "is_main_branch",
+            "organization_name",
+            "organization_slug",
             "description",
             "email",
             "phone",
@@ -187,9 +197,59 @@ class PublicClinicDetailSerializer(serializers.ModelSerializer):
             "country",
             "logo",
             "timezone",
+            "branding",
+            "settings",
             "doctors",
         ]
         read_only_fields = fields
+
+    def get_branding(self, obj: Clinic):
+        b = getattr(obj, "branding", None)
+        if not b:
+            return {
+                "display_name": obj.name,
+                "primary_color": "#0284c7",
+                "secondary_color": "#0f172a",
+                "accent_color": "#06b6d4",
+                "logo_url": "",
+                "header_banner_url": "",
+                "website_url": "",
+                "social_links": {},
+                "footer_text": "",
+                "is_custom_branding_enabled": False,
+            }
+        return {
+            "display_name": b.display_name or obj.name,
+            "tagline": b.tagline,
+            "description": b.description or obj.description,
+            "primary_color": b.primary_color,
+            "secondary_color": b.secondary_color,
+            "accent_color": b.accent_color,
+            "logo_url": b.logo_url,
+            "header_banner_url": b.header_banner_url,
+            "website_url": b.website_url,
+            "social_links": b.social_links or {},
+            "footer_text": b.footer_text,
+            "is_custom_branding_enabled": b.is_custom_branding_enabled,
+        }
+
+    def get_settings(self, obj: Clinic):
+        s = getattr(obj, "branch_settings", None)
+        if not s:
+            return {
+                "booking_lead_time_hours": 2,
+                "cancellation_lead_time_hours": 4,
+                "allow_patient_cancellation": True,
+                "public_booking_enabled": True,
+                "auto_confirm_appointments": True,
+            }
+        return {
+            "booking_lead_time_hours": s.booking_lead_time_hours,
+            "cancellation_lead_time_hours": s.cancellation_lead_time_hours,
+            "allow_patient_cancellation": s.allow_patient_cancellation,
+            "public_booking_enabled": s.public_booking_enabled,
+            "auto_confirm_appointments": s.auto_confirm_appointments,
+        }
 
     @extend_schema_field(PublicClinicDoctorSummarySerializer(many=True))
     def get_doctors(self, obj: Clinic):

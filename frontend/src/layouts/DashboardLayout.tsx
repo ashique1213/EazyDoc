@@ -15,6 +15,9 @@ import {
   Percent,
   Bell,
   Zap,
+  Globe,
+  Palette,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -109,6 +112,37 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
               >
                 <Zap className="h-4 w-4 text-amber-500" />
                 <span>Subscription & Plans</span>
+              </Link>
+              <div className="pt-2 mt-2 border-t text-[11px] font-semibold text-muted-foreground px-3 uppercase tracking-wider">
+                Multi-Clinic & Branding
+              </div>
+              <Link
+                to="/clinic/branches"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Building2 className="h-4 w-4 text-primary" />
+                <span>Branches & Facilities</span>
+              </Link>
+              <Link
+                to="/clinic/branding"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Palette className="h-4 w-4 text-pink-500" />
+                <span>Branding & White-Label</span>
+              </Link>
+              <Link
+                to="/clinic/domains"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Globe className="h-4 w-4 text-blue-500" />
+                <span>Custom Domains</span>
+              </Link>
+              <Link
+                to="/clinic/organizations"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Layers className="h-4 w-4 text-violet-500" />
+                <span>Organizations</span>
               </Link>
               <Link
                 to="/clinic/settings"

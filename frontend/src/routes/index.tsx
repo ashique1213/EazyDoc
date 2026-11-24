@@ -21,6 +21,10 @@ import { ClinicStaffPage } from "@/pages/clinic/ClinicStaffPage";
 import { ClinicFinancePage } from "@/pages/clinic/ClinicFinancePage";
 import { ClinicSettingsPage } from "@/pages/clinic/ClinicSettingsPage";
 import { ClinicSubscriptionPage } from "@/pages/clinic/ClinicSubscriptionPage";
+import OrganizationOverviewPage from "@/pages/clinic/OrganizationOverviewPage";
+import BranchManagementPage from "@/pages/clinic/BranchManagementPage";
+import BranchBrandingPage from "@/pages/clinic/BranchBrandingPage";
+import BranchDomainsPage from "@/pages/clinic/BranchDomainsPage";
 import { ClinicProvider } from "@/features/clinicOperations";
 import DoctorPage from "@/pages/DoctorPage";
 import DoctorProfilePage from "@/pages/doctor/DoctorProfilePage";
@@ -164,6 +168,22 @@ export const router = createBrowserRouter([
       {
         path: "subscription",
         element: <ClinicSubscriptionPage />,
+      },
+      {
+        path: "organizations",
+        element: <OrganizationOverviewPage />,
+      },
+      {
+        path: "branches",
+        element: <BranchManagementPage />,
+      },
+      {
+        path: "branding",
+        element: <BranchBrandingPage />,
+      },
+      {
+        path: "domains",
+        element: <BranchDomainsPage />,
       },
       {
         path: "settings",

@@ -65,6 +65,17 @@ export interface ClinicEntitlementsSummary {
   doctors: UsageQuota;
   staff: UsageQuota;
   appointments: UsageQuota;
+  branches?: UsageQuota;
+  custom_domains?: {
+    allowed: boolean;
+    can_use: boolean;
+    restriction_message: string;
+  };
+  white_label?: {
+    allowed: boolean;
+    can_use: boolean;
+    restriction_message: string;
+  };
   feature_flags: Record<string, boolean>;
   marketing_features: string[];
 }

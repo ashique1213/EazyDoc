@@ -52,6 +52,10 @@ export interface PublicClinic {
   id: string;
   name: string;
   slug: string;
+  branch_code?: string;
+  is_main_branch?: boolean;
+  organization_name?: string | null;
+  organization_slug?: string | null;
   description: string;
   email: string;
   phone: string;
@@ -65,6 +69,27 @@ export interface PublicClinic {
   timezone: string;
   doctor_count?: number;
   doctors?: PublicClinicDoctor[];
+  branding?: {
+    display_name?: string;
+    tagline?: string;
+    description?: string;
+    primary_color?: string;
+    secondary_color?: string;
+    accent_color?: string;
+    logo_url?: string;
+    header_banner_url?: string;
+    website_url?: string;
+    social_links?: Record<string, string>;
+    footer_text?: string;
+    is_custom_branding_enabled?: boolean;
+  };
+  settings?: {
+    booking_lead_time_hours?: number;
+    cancellation_lead_time_hours?: number;
+    allow_patient_cancellation?: boolean;
+    public_booking_enabled?: boolean;
+    auto_confirm_appointments?: boolean;
+  };
 }
 
 export interface AvailabilitySlot {

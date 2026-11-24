@@ -132,6 +132,23 @@ class SubscriptionPlan(models.Model):
         blank=True,
         help_text=_("Monthly booking limit. Null means unlimited."),
     )
+    max_branches = models.PositiveIntegerField(
+        _("maximum branches"),
+        null=True,
+        blank=True,
+        default=1,
+        help_text=_("Maximum physical branches allowed for the organization. Null means unlimited."),
+    )
+    allow_custom_domains = models.BooleanField(
+        _("allow custom domains"),
+        default=False,
+        help_text=_("Permit custom vanity domain mapping and DNS verification."),
+    )
+    allow_white_label = models.BooleanField(
+        _("allow white-label branding"),
+        default=False,
+        help_text=_("Permit full custom styling, hex branding, and platform badge suppression."),
+    )
     
     # Feature capabilities list & structured flags
     features = models.JSONField(

@@ -46,6 +46,15 @@ from apps.appointments.views import (
     ClinicAppointmentRescheduleView,
     ClinicAppointmentsListView,
 )
+from .organization_views import (
+    BranchAnalyticsView,
+    BranchApprovalAuditListView,
+    BranchSettingsView,
+    ClinicBrandingView,
+    ClinicDomainDeleteView,
+    ClinicDomainListCreateView,
+    ClinicDomainVerifyView,
+)
 
 app_name = "clinics"
 
@@ -97,6 +106,19 @@ urlpatterns = [
     path("<uuid:clinic_id>/appointments/<uuid:appointment_id>/cancel/", ClinicAppointmentCancelView.as_view(), name="clinic-appointment-cancel"),
     path("<uuid:clinic_id>/appointments/<uuid:appointment_id>/reschedule/", ClinicAppointmentRescheduleView.as_view(), name="clinic-appointment-reschedule"),
     path("<uuid:clinic_id>/appointments/<uuid:appointment_id>/report-unavailability/", ClinicAppointmentReportUnavailabilityView.as_view(), name="clinic-appointment-report-unavailability"),
+
+    # Branch Branding & White-Label
+    path("<uuid:clinic_id>/branding/", ClinicBrandingView.as_view(), name="clinic-branding"),
+    path("<uuid:clinic_id>/settings/", BranchSettingsView.as_view(), name="branch-settings"),
+
+    # Branch Custom Domains & Subdomains
+    path("<uuid:clinic_id>/domains/", ClinicDomainListCreateView.as_view(), name="clinic-domains"),
+    path("<uuid:clinic_id>/domains/<uuid:domain_id>/verify/", ClinicDomainVerifyView.as_view(), name="clinic-domain-verify"),
+    path("<uuid:clinic_id>/domains/<uuid:domain_id>/", ClinicDomainDeleteView.as_view(), name="clinic-domain-delete"),
+
+    # Branch Analytics & Audits
+    path("<uuid:clinic_id>/branch-analytics/", BranchAnalyticsView.as_view(), name="branch-analytics"),
+    path("<uuid:clinic_id>/audits/", BranchApprovalAuditListView.as_view(), name="branch-audits"),
 ]
 
 
