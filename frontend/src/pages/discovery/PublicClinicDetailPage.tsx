@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   Building2,
@@ -12,15 +13,53 @@ import {
   Briefcase,
   ShieldAlert,
   CalendarCheck,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useClinicDetail } from "@/features/discovery";
+import { useAuthStore } from "@/features/auth";
+import {
+  RatingSummaryCard,
+  ReportReviewModal,
+  ReviewCard,
+  useBranchReviews,
+  useClinicRating,
+  useClinicReviews,
+  type ReviewItem,
+} from "@/features/reviews";
 
 export function PublicClinicDetailPage() {
   const { clinicId } = useParams<{ clinicId: string }>();
   const { data: clinic, isLoading, isError, error } = useClinicDetail(clinicId);
+  const { isAuthenticated } = useAuthStore();
+
+  const [reviewScope, setReviewScope] = useState<"branch" | "organization">("branch");
+  const [reviewStar, setReviewStar] = useState<number | null>(null);
+  const [reviewSort, setReviewSort] = useState<string>("newest");
+  const [reviewPage, setReviewPage] = useState<number>(1);
+  const [reportingReview, setReportingReview] = useState<ReviewItem | null>(null);
+
+  const { data: clinicRatingPayload, isLoading: loadingRating } = useClinicRating(clinic?.id);
+  const orgId = clinic?.organization_id || clinicRatingPayload?.organization?.id || undefined;
+  const activeScopeId = reviewScope === "organization" && orgId ? orgId : clinic?.id;
+
+  const { data: branchReviewsData, isLoading: loadingBranchReviews } = useBranchReviews(
+    reviewScope === "branch" ? clinic?.id : undefined,
+    { rating: reviewStar ?? undefined, ordering: reviewSort, page: reviewPage }
+  );
+  const { data: orgReviewsData, isLoading: loadingOrgReviews } = useClinicReviews(
+    reviewScope === "organization" ? activeScopeId : undefined,
+    { rating: reviewStar ?? undefined, ordering: reviewSort, page: reviewPage }
+  );
+
+  const activeReviewsData = reviewScope === "organization" && orgId ? orgReviewsData : branchReviewsData;
+  const loadingReviews = reviewScope === "organization" && orgId ? loadingOrgReviews : loadingBranchReviews;
+  const activeSummary =
+    reviewScope === "organization" && clinicRatingPayload?.organization
+      ? clinicRatingPayload.organization
+      : clinicRatingPayload;
 
   if (isLoading) {
     return (
@@ -136,6 +175,12 @@ export function PublicClinicDetailPage() {
                   <Badge variant="success" className="gap-1 px-2.5 py-0.5 text-xs font-semibold">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Approved Facility
                   </Badge>
+                  {clinicRatingPayload && clinicRatingPayload.total_reviews > 0 && (
+                    <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {clinicRatingPayload.average_rating.toFixed(1)} ({clinicRatingPayload.total_reviews} branch review{clinicRatingPayload.total_reviews === 1 ? "" : "s"})
+                    </Badge>
+                  )}
                 </div>
 
                 {tagline && (
@@ -312,6 +357,148 @@ export function PublicClinicDetailPage() {
             </div>
           )}
         </div>
+
+        {/* Branch & Organization Reviews Section */}
+        <section id="clinic-reviews" className="mt-12 space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold tracking-tight text-foreground">
+                {reviewScope === "organization" && clinic.organization_name
+                  ? `${clinic.organization_name} — Organization Reviews`
+                  : `${displayName} — Branch Reviews`}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {reviewScope === "organization" && clinic.organization_name
+                  ? `Aggregated patient reviews across all branches of ${clinic.organization_name}.`
+                  : `Verified patient reviews specifically for this clinic branch.`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {orgId && (
+                <div className="flex items-center rounded-lg border bg-muted/40 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewScope("branch");
+                      setReviewPage(1);
+                    }}
+                    className={`rounded-md px-3 py-1 font-semibold transition ${
+                      reviewScope === "branch"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    This Branch ({clinicRatingPayload?.total_reviews ?? 0})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReviewScope("organization");
+                      setReviewPage(1);
+                    }}
+                    className={`rounded-md px-3 py-1 font-semibold transition ${
+                      reviewScope === "organization"
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    All Org Branches ({clinicRatingPayload?.organization?.total_reviews ?? 0})
+                  </button>
+                </div>
+              )}
+
+              <select
+                aria-label="Sort clinic reviews"
+                value={reviewSort}
+                onChange={(e) => {
+                  setReviewSort(e.target.value);
+                  setReviewPage(1);
+                }}
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-xs font-medium"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="highest">Highest Rated</option>
+                <option value="lowest">Lowest Rated</option>
+              </select>
+            </div>
+          </div>
+
+          <RatingSummaryCard
+            summary={activeSummary}
+            title={
+              reviewScope === "organization" && clinic.organization_name
+                ? `${clinic.organization_name} Overall Rating`
+                : `${displayName} Branch Rating`
+            }
+            subtitle={
+              reviewScope === "organization"
+                ? "Includes verified reviews across all organization branches (each visit counted once)"
+                : "Calculated strictly from consultations completed at this physical branch"
+            }
+            selectedStar={reviewStar}
+            onSelectStar={(s) => {
+              setReviewStar(s);
+              setReviewPage(1);
+            }}
+            isLoading={loadingRating}
+          />
+
+          {loadingReviews ? (
+            <div className="space-y-4">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-32 animate-pulse rounded-2xl border bg-card" />
+              ))}
+            </div>
+          ) : !activeReviewsData || activeReviewsData.results.length === 0 ? (
+            <div className="rounded-2xl border border-dashed bg-card p-10 text-center text-xs text-muted-foreground">
+              No verified patient reviews published yet for this {reviewScope === "organization" ? "organization" : "branch"}.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {activeReviewsData.results.map((rev) => (
+                <ReviewCard
+                  key={rev.id}
+                  review={rev}
+                  showContext
+                  canReport={isAuthenticated}
+                  onReport={(r) => setReportingReview(r)}
+                />
+              ))}
+
+              {activeReviewsData.total_pages > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reviewPage <= 1}
+                    onClick={() => setReviewPage((p) => p - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Page {reviewPage} of {activeReviewsData.total_pages}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reviewPage >= activeReviewsData.total_pages}
+                    onClick={() => setReviewPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <ReportReviewModal
+          isOpen={Boolean(reportingReview)}
+          onClose={() => setReportingReview(null)}
+          review={reportingReview}
+        />
 
         {/* Custom Branding Footer */}
         {branding?.footer_text && (

@@ -39,6 +39,8 @@ class PublicDoctorListSerializer(serializers.ModelSerializer):
     profile_photo = serializers.ImageField(read_only=True, allow_null=True)
     practice_locations = serializers.SerializerMethodField()
     min_consultation_fee = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Doctor
@@ -54,8 +56,14 @@ class PublicDoctorListSerializer(serializers.ModelSerializer):
             "is_verified",
             "practice_locations",
             "min_consultation_fee",
+            "average_rating",
+            "review_count",
         ]
         read_only_fields = fields
+
+    def get_average_rating(self, obj: Doctor) -> float:
+        val = getattr(obj, "average_rating", None)
+        return round(float(val), 2) if val is not None else 0.0
 
     @extend_schema_field(PublicClinicLocationSerializer(many=True))
     def get_practice_locations(self, obj: Doctor):
@@ -88,6 +96,8 @@ class PublicDoctorDetailSerializer(serializers.ModelSerializer):
     """
     profile_photo = serializers.ImageField(read_only=True, allow_null=True)
     practice_locations = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Doctor
@@ -102,8 +112,14 @@ class PublicDoctorDetailSerializer(serializers.ModelSerializer):
             "profile_photo",
             "is_verified",
             "practice_locations",
+            "average_rating",
+            "review_count",
         ]
         read_only_fields = fields
+
+    def get_average_rating(self, obj: Doctor) -> float:
+        val = getattr(obj, "average_rating", None)
+        return round(float(val), 2) if val is not None else 0.0
 
     @extend_schema_field(PublicClinicLocationSerializer(many=True))
     def get_practice_locations(self, obj: Doctor):
@@ -121,6 +137,8 @@ class PublicClinicListSerializer(serializers.ModelSerializer):
     """
     logo = serializers.ImageField(read_only=True, allow_null=True)
     doctor_count = serializers.IntegerField(read_only=True, default=0)
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Clinic
@@ -140,8 +158,14 @@ class PublicClinicListSerializer(serializers.ModelSerializer):
             "logo",
             "timezone",
             "doctor_count",
+            "average_rating",
+            "review_count",
         ]
         read_only_fields = fields
+
+    def get_average_rating(self, obj: Clinic) -> float:
+        val = getattr(obj, "average_rating", None)
+        return round(float(val), 2) if val is not None else 0.0
 
 
 class PublicClinicDoctorSummarySerializer(serializers.Serializer):
@@ -173,8 +197,11 @@ class PublicClinicDetailSerializer(serializers.ModelSerializer):
     is_main_branch = serializers.BooleanField(read_only=True)
     organization_name = serializers.CharField(source="organization.name", read_only=True, default=None)
     organization_slug = serializers.CharField(source="organization.slug", read_only=True, default=None)
+    organization_id = serializers.UUIDField(read_only=True, allow_null=True)
     branding = serializers.SerializerMethodField()
     settings = serializers.SerializerMethodField()
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Clinic
@@ -184,6 +211,7 @@ class PublicClinicDetailSerializer(serializers.ModelSerializer):
             "slug",
             "branch_code",
             "is_main_branch",
+            "organization_id",
             "organization_name",
             "organization_slug",
             "description",
@@ -200,8 +228,14 @@ class PublicClinicDetailSerializer(serializers.ModelSerializer):
             "branding",
             "settings",
             "doctors",
+            "average_rating",
+            "review_count",
         ]
         read_only_fields = fields
+
+    def get_average_rating(self, obj: Clinic) -> float:
+        val = getattr(obj, "average_rating", None)
+        return round(float(val), 2) if val is not None else 0.0
 
     def get_branding(self, obj: Clinic):
         b = getattr(obj, "branding", None)

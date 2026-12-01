@@ -18,6 +18,10 @@ from apps.appointments.views import (
     DoctorAppointmentReportUnavailabilityView,
     DoctorAppointmentsListView,
 )
+from apps.reviews.views import (
+    PublicDoctorRatingSummaryView,
+    PublicDoctorReviewsListView,
+)
 
 app_name = "doctors"
 
@@ -44,5 +48,8 @@ urlpatterns = [
     # Doctor Appointments
     path("me/appointments/", DoctorAppointmentsListView.as_view(), name="doctor-appointments"),
     path("me/appointments/<uuid:appointment_id>/report-unavailability/", DoctorAppointmentReportUnavailabilityView.as_view(), name="doctor-appointment-report-unavailability"),
+    # Public Doctor Reviews & Ratings
+    path("<uuid:doctor_id>/reviews/", PublicDoctorReviewsListView.as_view(), name="doctor-reviews"),
+    path("<uuid:doctor_id>/rating/", PublicDoctorRatingSummaryView.as_view(), name="doctor-rating"),
 ]
 

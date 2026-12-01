@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Avg, Count, Prefetch, Q
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import status
@@ -185,9 +185,24 @@ class PublicDoctorSearchView(APIView):
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(base_qs, request, view=self)
 
-        # Attach filtered_locations to each doctor instance
+        # Batch-attach published review aggregates without SQL join multiplication
+        from apps.reviews.models import PatientReview, ReviewStatus
+        doc_ids = [doc.id for doc in page]
+        rating_map = {}
+        if doc_ids:
+            for row in (
+                PatientReview.objects.filter(doctor_id__in=doc_ids, status=ReviewStatus.PUBLISHED)
+                .values("doctor_id")
+                .annotate(avg=Avg("overall_rating"), cnt=Count("id"))
+            ):
+                rating_map[row["doctor_id"]] = (row["avg"], row["cnt"])
+
+        # Attach filtered_locations and ratings to each doctor instance
         for doc in page:
             doc.filtered_locations = getattr(doc, "prefetched_eligible_locations", [])
+            avg, cnt = rating_map.get(doc.id, (None, 0))
+            doc.average_rating = avg
+            doc.review_count = cnt
 
         serializer = PublicDoctorListSerializer(page, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
@@ -213,20 +228,28 @@ class PublicDoctorDetailView(APIView):
             raise NotFound("Invalid doctor identifier.")
 
         try:
-            doctor = Doctor.objects.select_related("user").prefetch_related(
-                Prefetch(
-                    "clinic_associations",
-                    queryset=DoctorClinic.objects.filter(
-                        status=DoctorClinicStatus.ACTIVE,
-                        clinic__status=ClinicStatus.APPROVED,
-                    ).select_related("clinic"),
+            doctor = (
+                Doctor.objects.select_related("user")
+                .annotate(
+                    average_rating=Avg("reviews__overall_rating", filter=Q(reviews__status="PUBLISHED")),
+                    review_count=Count("reviews", filter=Q(reviews__status="PUBLISHED"), distinct=True),
                 )
-            ).get(
-                pk=doc_uuid,
-                verification_status=DoctorVerificationStatus.VERIFIED,
-                is_verified=True,
-                user__is_active=True,
-                user__status=UserStatus.ACTIVE,
+                .prefetch_related(
+                    Prefetch(
+                        "clinic_associations",
+                        queryset=DoctorClinic.objects.filter(
+                            status=DoctorClinicStatus.ACTIVE,
+                            clinic__status=ClinicStatus.APPROVED,
+                        ).select_related("clinic"),
+                    )
+                )
+                .get(
+                    pk=doc_uuid,
+                    verification_status=DoctorVerificationStatus.VERIFIED,
+                    is_verified=True,
+                    user__is_active=True,
+                    user__status=UserStatus.ACTIVE,
+                )
             )
         except Doctor.DoesNotExist:
             raise NotFound("Doctor profile not found or is currently ineligible for public display.")
@@ -318,7 +341,7 @@ class PublicClinicSearchView(APIView):
                     doctor_associations__doctor__user__status=UserStatus.ACTIVE,
                 ),
                 distinct=True,
-            )
+            ),
         )
 
         # 7. Safe ordering
@@ -336,6 +359,20 @@ class PublicClinicSearchView(APIView):
         # 8. Pagination
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(base_qs, request, view=self)
+        from apps.reviews.models import PatientReview, ReviewStatus
+        clinic_ids = [c.id for c in page]
+        clinic_rating_map = {}
+        if clinic_ids:
+            for row in (
+                PatientReview.objects.filter(clinic_id__in=clinic_ids, status=ReviewStatus.PUBLISHED)
+                .values("clinic_id")
+                .annotate(avg=Avg("overall_rating"), cnt=Count("id"))
+            ):
+                clinic_rating_map[row["clinic_id"]] = (row["avg"], row["cnt"])
+        for c in page:
+            avg, cnt = clinic_rating_map.get(c.id, (None, 0))
+            c.average_rating = avg
+            c.review_count = cnt
         serializer = PublicClinicListSerializer(page, many=True, context={"request": request})
         return paginator.get_paginated_response(serializer.data)
 
@@ -361,10 +398,16 @@ class PublicClinicDetailView(APIView):
         except ValueError:
             is_uuid = False
 
-        qs = Clinic.objects.filter(
-            status=ClinicStatus.APPROVED,
-            is_verified=True,
-        ).prefetch_related(
+        qs = (
+            Clinic.objects.filter(
+                status=ClinicStatus.APPROVED,
+                is_verified=True,
+            )
+            .annotate(
+                average_rating=Avg("reviews__overall_rating", filter=Q(reviews__status="PUBLISHED")),
+                review_count=Count("reviews", filter=Q(reviews__status="PUBLISHED"), distinct=True),
+            )
+            .prefetch_related(
             Prefetch(
                 "doctor_associations",
                 queryset=DoctorClinic.objects.filter(
@@ -373,6 +416,7 @@ class PublicClinicDetailView(APIView):
                     doctor__user__is_active=True,
                     doctor__user__status=UserStatus.ACTIVE,
                 ).select_related("doctor"),
+            )
             )
         )
 

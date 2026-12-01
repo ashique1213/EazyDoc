@@ -21,6 +21,7 @@ import {
   Ban,
   History,
   AlertTriangle,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,11 @@ import {
 } from "@/features/appointments";
 import type { AppointmentStatus } from "@/features/appointments";
 import { AppointmentPaymentCard } from "@/features/payments";
+import {
+  ReviewCard,
+  ReviewFormModal,
+  useReviewDetail,
+} from "@/features/reviews";
 import { useAuthStore } from "@/features/auth";
 
 function StatusBadge({ status }: { status: AppointmentStatus }) {
@@ -92,7 +98,12 @@ export function AppointmentDetailPage() {
   const [isCancelOpen, setIsCancelOpen] = useState(false);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [isUnavailOpen, setIsUnavailOpen] = useState(false);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(true);
+
+  const { data: existingReview, refetch: refetchReview } = useReviewDetail(
+    appointment?.review_id ?? undefined
+  );
 
   const handleCopyReference = () => {
     if (appointment?.booking_reference) {
@@ -471,6 +482,49 @@ export function AppointmentDetailPage() {
             </div>
           )}
 
+          {/* Patient Review Section (strictly for COMPLETED appointments) */}
+          {isPatient && appointment.status === "COMPLETED" && (
+            <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                    <Star className="h-4 w-4 text-amber-500 fill-amber-500" />
+                    Consultation Feedback
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    {appointment.has_review
+                      ? appointment.review_editable
+                        ? "You can edit your review within 7 days of submission."
+                        : "Thank you for sharing your verified review."
+                      : "Share your verified feedback about Dr. " + appointment.doctor.full_name}
+                  </p>
+                </div>
+
+                {appointment.can_review && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setIsReviewModalOpen(true)}
+                    className="gap-1.5 text-xs font-bold"
+                  >
+                    <Star className="h-3.5 w-3.5 fill-current" />
+                    Write Review
+                  </Button>
+                )}
+              </div>
+
+              {existingReview && (
+                <ReviewCard
+                  review={existingReview}
+                  showContext={false}
+                  showStatusBadge
+                  canEdit={Boolean(existingReview.is_editable)}
+                  onEdit={() => setIsReviewModalOpen(true)}
+                />
+              )}
+            </div>
+          )}
+
           {/* Patient Note */}
           {appointment.patient_note && (
             <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-1">
@@ -557,6 +611,22 @@ export function AppointmentDetailPage() {
         appointment={appointment}
         clinicScope={isClinicStaff}
         onSuccess={() => refetch()}
+      />
+
+      {/* Patient Review Create/Edit Modal */}
+      <ReviewFormModal
+        isOpen={isReviewModalOpen}
+        onClose={() => setIsReviewModalOpen(false)}
+        appointmentId={appointment.id}
+        doctorName={appointment.doctor.full_name}
+        clinicName={appointment.clinic.name}
+        existingReview={existingReview ?? null}
+        onSuccess={() => {
+          refetch();
+          if (appointment.review_id) {
+            refetchReview();
+          }
+        }}
       />
     </div>
   );

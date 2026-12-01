@@ -35,6 +35,7 @@ from apps.analytics.views import (
     ClinicAnalyticsExportView,
     ClinicAnalyticsOverviewView,
     ClinicAnalyticsRevenueView,
+    ClinicAnalyticsReviewsView,
 )
 from apps.appointments.views import (
     ClinicAppointmentCancelView,
@@ -54,6 +55,10 @@ from .organization_views import (
     ClinicDomainDeleteView,
     ClinicDomainListCreateView,
     ClinicDomainVerifyView,
+)
+from apps.reviews.views import (
+    PublicClinicRatingSummaryView,
+    PublicClinicReviewsListView,
 )
 
 app_name = "clinics"
@@ -89,6 +94,7 @@ urlpatterns = [
     path("<uuid:clinic_id>/analytics/revenue/", ClinicAnalyticsRevenueView.as_view(), name="clinic-analytics-revenue"),
     path("<uuid:clinic_id>/analytics/appointments/", ClinicAnalyticsAppointmentsView.as_view(), name="clinic-analytics-appointments"),
     path("<uuid:clinic_id>/analytics/doctors/", ClinicAnalyticsDoctorsView.as_view(), name="clinic-analytics-doctors"),
+    path("<uuid:clinic_id>/analytics/reviews/", ClinicAnalyticsReviewsView.as_view(), name="clinic-analytics-reviews"),
     path("<uuid:clinic_id>/analytics/reports/export/", ClinicAnalyticsExportView.as_view(), name="clinic-analytics-export"),
 
     # Closures & Calendar
@@ -119,6 +125,9 @@ urlpatterns = [
     # Branch Analytics & Audits
     path("<uuid:clinic_id>/branch-analytics/", BranchAnalyticsView.as_view(), name="branch-analytics"),
     path("<uuid:clinic_id>/audits/", BranchApprovalAuditListView.as_view(), name="branch-audits"),
+    # Public Clinic Reviews & Ratings
+    path("<uuid:clinic_id>/reviews/", PublicClinicReviewsListView.as_view(), name="clinic-reviews"),
+    path("<uuid:clinic_id>/rating/", PublicClinicRatingSummaryView.as_view(), name="clinic-rating"),
 ]
 
 

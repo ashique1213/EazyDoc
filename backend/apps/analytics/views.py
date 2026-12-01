@@ -35,6 +35,10 @@ from .services.clinic_analytics import (
 )
 from .services.date_range import resolve_date_range
 from .services.export_service import export_admin_csv, export_clinic_csv
+from .services.review_analytics import (
+    get_admin_review_analytics,
+    get_clinic_review_analytics,
+)
 
 
 # -------------------------------------------------------------------
@@ -483,4 +487,82 @@ class ClinicAnalyticsExportView(BaseClinicAnalyticsView):
         report_type = data.get("report_type", "appointments")
 
         return export_clinic_csv(clinic, report_type, bounds, doctor_id)
+
+
+class AdminAnalyticsReviewsView(APIView):
+    permission_classes = [IsSuperAdminOnly]
+
+    @extend_schema(summary="Super Admin Review Analytics", responses={200: dict})
+    def get(self, request):
+        ser = AnalyticsQuerySerializer(data=request.query_params)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+
+        bounds = resolve_date_range(
+            period=data.get("period"),
+            date_from=str(data.get("date_from")) if data.get("date_from") else None,
+            date_to=str(data.get("date_to")) if data.get("date_to") else None,
+        )
+
+        clinic_id = str(data.get("clinic_id")) if data.get("clinic_id") else None
+        doctor_id = str(data.get("doctor_id")) if data.get("doctor_id") else None
+        bypass = data.get("refresh", False)
+
+        cache_key = generate_cache_key(
+            "reviews",
+            "admin",
+            {
+                "period": bounds.period,
+                "start": bounds.start_date.isoformat(),
+                "end": bounds.end_date.isoformat(),
+                "clinic": clinic_id,
+                "doctor": doctor_id,
+            },
+        )
+        result = get_cached_or_compute(
+            cache_key,
+            lambda: get_admin_review_analytics(bounds, clinic_id, doctor_id),
+            bypass_cache=bypass,
+        )
+        return Response({"success": True, "data": result}, status=status.HTTP_200_OK)
+
+
+class ClinicAnalyticsReviewsView(BaseClinicAnalyticsView):
+    @extend_schema(summary="Clinic Review Analytics", responses={200: dict})
+    def get(self, request, clinic_id):
+        clinic = self.get_clinic_and_check_access(request, clinic_id)
+
+        ser = AnalyticsQuerySerializer(data=request.query_params)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+
+        bounds = resolve_date_range(
+            period=data.get("period"),
+            date_from=str(data.get("date_from")) if data.get("date_from") else None,
+            date_to=str(data.get("date_to")) if data.get("date_to") else None,
+            tz_name=clinic.timezone,
+        )
+
+        doctor_id = str(data.get("doctor_id")) if data.get("doctor_id") else None
+        include_org = request.query_params.get("scope", "").lower() == "organization"
+        bypass = data.get("refresh", False)
+
+        cache_key = generate_cache_key(
+            "reviews",
+            f"clinic:{clinic.id}",
+            {
+                "period": bounds.period,
+                "start": bounds.start_date.isoformat(),
+                "end": bounds.end_date.isoformat(),
+                "doctor": doctor_id,
+                "include_org": include_org,
+            },
+        )
+        result = get_cached_or_compute(
+            cache_key,
+            lambda: get_clinic_review_analytics(clinic, bounds, doctor_id, include_org),
+            bypass_cache=bypass,
+        )
+        return Response({"success": True, "data": result}, status=status.HTTP_200_OK)
+
 

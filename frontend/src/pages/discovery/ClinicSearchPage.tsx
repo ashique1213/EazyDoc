@@ -9,6 +9,7 @@ import {
   ArrowRight,
   X,
   Clock,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -296,11 +297,17 @@ export function ClinicSearchPage() {
                       <h2 className="text-lg font-bold text-foreground transition group-hover:text-primary">
                         {clinic.name}
                       </h2>
-                      <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                        <span className="truncate">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
                           {clinic.city}, {clinic.state}
                         </span>
+                        {typeof clinic.review_count === "number" && clinic.review_count > 0 && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-bold text-amber-700 dark:text-amber-300">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            {(clinic.average_rating ?? 0).toFixed(1)} ({clinic.review_count})
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

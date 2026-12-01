@@ -104,7 +104,7 @@ class PatientAppointmentsListView(generics.ListAPIView):
     def get_queryset(self):
         qs = (
             Appointment.objects.filter(patient=self.request.user)
-            .select_related("doctor", "clinic")
+            .select_related("doctor", "clinic", "review")
             .order_by("-start_at")
         )
 
@@ -137,7 +137,7 @@ class AppointmentDetailView(generics.RetrieveAPIView):
     """
     permission_classes = [IsAuthenticatedUser, CanAccessAppointment]
     serializer_class = AppointmentDetailSerializer
-    queryset = Appointment.objects.select_related("doctor", "clinic", "patient").all()
+    queryset = Appointment.objects.select_related("doctor", "clinic", "patient", "review").all()
     lookup_field = "id"
     lookup_url_kwarg = "appointment_id"
 

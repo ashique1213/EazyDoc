@@ -15,7 +15,9 @@ api_v1_patterns = [
     # Domain module routing foundations
     path("auth/", include("apps.accounts.urls", namespace="accounts")),
     path("clinics/", include("apps.clinics.urls", namespace="clinics")),
+    path("branches/", include("apps.reviews.branch_urls", namespace="branches")),
     path("organizations/", include("apps.clinics.organization_urls", namespace="organizations")),
+    path("admin/", include("apps.reviews.admin_urls", namespace="admin-reviews")),
     path("admin/clinics/", include("apps.clinics.admin_urls", namespace="admin-clinics")),
     path("admin/doctors/", include("apps.doctors.admin_urls", namespace="admin-doctors")),
     path("admin/dashboard/", include("apps.analytics.admin_urls", namespace="admin-dashboard")),

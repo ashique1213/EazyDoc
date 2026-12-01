@@ -53,6 +53,10 @@ import PublicClinicDetailPage from "@/pages/discovery/PublicClinicDetailPage";
 
 import AppointmentDetailPage from "@/pages/appointments/AppointmentDetailPage";
 import PatientAppointmentsPage from "@/pages/appointments/PatientAppointmentsPage";
+import PatientReviewsPage from "@/pages/patient/PatientReviewsPage";
+import DoctorReviewsPage from "@/pages/doctor/DoctorReviewsPage";
+import ClinicReviewsPage from "@/pages/clinic/ClinicReviewsPage";
+import AdminReviewsPage from "@/pages/admin/AdminReviewsPage";
 import NotificationsPage from "@/pages/NotificationsPage";
 
 export const router = createBrowserRouter([
@@ -201,6 +205,10 @@ export const router = createBrowserRouter([
         path: "my-clinics/:id",
         element: <ClinicDetailPage />,
       },
+      {
+        path: "reviews",
+        element: <ClinicReviewsPage />,
+      },
     ],
   },
   {
@@ -231,6 +239,10 @@ export const router = createBrowserRouter([
         path: "schedules",
         element: <DoctorSchedulesPage />,
       },
+      {
+        path: "reviews",
+        element: <DoctorReviewsPage />,
+      },
     ],
   },
   {
@@ -248,6 +260,10 @@ export const router = createBrowserRouter([
       {
         path: "appointments",
         element: <PatientAppointmentsPage />,
+      },
+      {
+        path: "reviews",
+        element: <PatientReviewsPage />,
       },
     ],
   },
@@ -302,6 +318,10 @@ export const router = createBrowserRouter([
       {
         path: "subscriptions",
         element: <AdminSubscriptionsPage />,
+      },
+      {
+        path: "reviews",
+        element: <AdminReviewsPage />,
       },
       {
         path: "audit-logs",

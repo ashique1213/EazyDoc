@@ -546,3 +546,120 @@ def handle_clinic_doctor_event(event_name: str, association_id: Any, **kwargs) -
                 idempotency_key=f"invitation_rejected_{assoc.id}",
                 extra_context=extra_context,
             )
+
+
+def handle_review_event(event_name: str, review_id: Any, **kwargs) -> None:
+    """
+    Dispatches notifications for patient review lifecycle events:
+    - review_created (notifies patient confirmation, doctor, and clinic owner)
+    - review_response_added (notifies patient)
+    - review_moderated (notifies patient on moderation decision)
+    Never includes sensitive patient details or private medical information in emails.
+    """
+    from apps.reviews.models import PatientReview
+
+    try:
+        review = (
+            PatientReview.objects.select_related(
+                "patient",
+                "doctor",
+                "doctor__user",
+                "clinic",
+                "clinic__owner",
+                "organization",
+                "organization__owner",
+            )
+            .get(id=review_id)
+        )
+    except PatientReview.DoesNotExist:
+        logger.warning("PatientReview %s not found for event '%s'", review_id, event_name)
+        return
+
+    patient = review.patient
+    doctor = review.doctor
+    doctor_user = getattr(doctor, "user", None)
+    clinic = review.clinic
+    clinic_owner = getattr(clinic, "owner", None)
+
+    if event_name == "review_created":
+        # 1. Patient confirmation
+        NotificationService.send_notification(
+            recipient=patient,
+            notification_type=NotificationType.REVIEW_SUBMITTED,
+            title="Thank You for Your Feedback - EazyDoc",
+            message=(
+                f"Your {review.overall_rating}-star review for Dr. {doctor.full_name} "
+                f"at {clinic.name} has been published."
+            ),
+            related_object_type="review",
+            related_object_id=str(review.id),
+            action_url="/patient/reviews",
+            idempotency_key=f"review_submitted_{review.id}",
+        )
+
+        # 2. Doctor notification (privacy-safe: no patient email/phone)
+        if doctor_user:
+            NotificationService.send_notification(
+                recipient=doctor_user,
+                notification_type=NotificationType.REVIEW_RECEIVED,
+                title="New Patient Review Received - EazyDoc",
+                message=(
+                    f"You received a verified {review.overall_rating}-star review "
+                    f"for a consultation at {clinic.name}."
+                ),
+                related_object_type="review",
+                related_object_id=str(review.id),
+                action_url="/doctor/reviews",
+                idempotency_key=f"review_received_doctor_{review.id}",
+            )
+
+        # 3. Clinic owner notification (privacy-safe)
+        if clinic_owner and clinic_owner != doctor_user:
+            NotificationService.send_notification(
+                recipient=clinic_owner,
+                notification_type=NotificationType.REVIEW_RECEIVED,
+                title=f"New Review for {clinic.name} - EazyDoc",
+                message=(
+                    f"A verified {review.overall_rating}-star review was submitted for "
+                    f"Dr. {doctor.full_name} at {clinic.name}."
+                ),
+                related_object_type="review",
+                related_object_id=str(review.id),
+                action_url="/clinic/reviews",
+                idempotency_key=f"review_received_clinic_{review.id}",
+            )
+
+    elif event_name == "review_response_added":
+        responder_label = kwargs.get("responder_label", "Your care provider")
+        version_ts = kwargs.get("version", "1")
+        NotificationService.send_notification(
+            recipient=patient,
+            notification_type=NotificationType.REVIEW_RESPONSE_ADDED,
+            title="New Response to Your Review - EazyDoc",
+            message=(
+                f"{responder_label} responded to your review for your visit with "
+                f"Dr. {doctor.full_name} at {clinic.name}."
+            ),
+            related_object_type="review",
+            related_object_id=str(review.id),
+            action_url="/patient/reviews",
+            idempotency_key=f"review_response_{review.id}_{version_ts}",
+        )
+
+    elif event_name == "review_moderated":
+        new_status = kwargs.get("new_status", review.status)
+        reason = kwargs.get("reason", "")
+        reason_suffix = f" Reason: {reason}" if reason else ""
+        NotificationService.send_notification(
+            recipient=patient,
+            notification_type=NotificationType.REVIEW_MODERATED,
+            title="Review Moderation Update - EazyDoc",
+            message=(
+                f"Your review for Dr. {doctor.full_name} at {clinic.name} "
+                f"was updated to status {new_status}.{reason_suffix}"
+            ),
+            related_object_type="review",
+            related_object_id=str(review.id),
+            action_url="/patient/reviews",
+            idempotency_key=f"review_moderated_{review.id}_{new_status}_{timezone.now().strftime('%Y%m%d%H%M')}",
+        )

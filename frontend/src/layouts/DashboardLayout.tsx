@@ -18,6 +18,7 @@ import {
   Globe,
   Palette,
   Layers,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -105,6 +106,13 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
               >
                 <CreditCard className="h-4 w-4 text-emerald-600" />
                 <span>Finance & Ledger</span>
+              </Link>
+              <Link
+                to="/clinic/reviews"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Star className="h-4 w-4 text-amber-500" />
+                <span>Patient Reviews</span>
               </Link>
               <Link
                 to="/clinic/subscription"
@@ -230,6 +238,13 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
                 <span>SaaS Subscriptions</span>
               </Link>
               <Link
+                to="/admin/reviews"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Star className="h-4 w-4 text-amber-500" />
+                <span>Review Moderation</span>
+              </Link>
+              <Link
                 to="/admin/audit-logs"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
@@ -268,6 +283,13 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
                 <span>Schedule & Leaves</span>
               </Link>
               <Link
+                to="/doctor/reviews"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Star className="h-4 w-4 text-amber-500" />
+                <span>Reviews & Ratings</span>
+              </Link>
+              <Link
                 to="/doctor/verification"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
@@ -290,6 +312,13 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
               >
                 <Calendar className="h-4 w-4" />
                 <span>My Appointments</span>
+              </Link>
+              <Link
+                to="/patient/reviews"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Star className="h-4 w-4 text-amber-500" />
+                <span>My Reviews</span>
               </Link>
               <Link
                 to="/doctors"

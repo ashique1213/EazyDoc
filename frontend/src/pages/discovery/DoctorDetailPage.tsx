@@ -16,6 +16,7 @@ import {
   Info,
   CalendarCheck,
   Sparkles,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useDoctorAvailability, useDoctorDetail } from "@/features/discovery";
 import { useAuthStore } from "@/features/auth";
 import { BookingReviewModal } from "@/features/appointments/BookingReviewModal";
+import {
+  RatingSummaryCard,
+  ReportReviewModal,
+  ReviewCard,
+  useDoctorRating,
+  useDoctorReviews,
+  type ReviewItem,
+} from "@/features/reviews";
 
 export function DoctorDetailPage() {
   const { doctorId } = useParams<{ doctorId: string }>();
@@ -61,6 +70,19 @@ export function DoctorDetailPage() {
   // Selected Slot
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState<boolean>(false);
+
+  // Reviews filter & sort state
+  const [reviewStarFilter, setReviewStarFilter] = useState<number | null>(null);
+  const [reviewSort, setReviewSort] = useState<string>("newest");
+  const [reviewPage, setReviewPage] = useState<number>(1);
+  const [reportingReview, setReportingReview] = useState<ReviewItem | null>(null);
+
+  const { data: doctorRating, isLoading: isLoadingRating } = useDoctorRating(doctorId);
+  const { data: doctorReviews, isLoading: isLoadingReviews } = useDoctorReviews(doctorId, {
+    rating: reviewStarFilter ?? undefined,
+    ordering: reviewSort,
+    page: reviewPage,
+  });
 
   // Active clinic object
   const activeLocation = locations.find((l) => l.clinic_id === selectedClinicId) || locations[0];
@@ -187,6 +209,12 @@ export function DoctorDetailPage() {
                 <Badge variant="success" className="gap-1 px-2.5 py-0.5 text-xs font-semibold">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Verified Practitioner
                 </Badge>
+                {doctorRating && doctorRating.total_reviews > 0 && (
+                  <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {doctorRating.average_rating.toFixed(1)} ({doctorRating.total_reviews} review{doctorRating.total_reviews === 1 ? "" : "s"})
+                  </Badge>
+                )}
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -574,6 +602,115 @@ export function DoctorDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Patient Reviews & Ratings Section */}
+        <section id="reviews" className="mt-12 space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight text-foreground">
+                Verified Patient Reviews
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Reviews submitted exclusively by patients who completed an appointment with {doctor.full_name}.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs">
+              {reviewStarFilter && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setReviewStarFilter(null);
+                    setReviewPage(1);
+                  }}
+                >
+                  Clear {reviewStarFilter}★ Filter
+                </Button>
+              )}
+              <select
+                aria-label="Sort doctor reviews"
+                value={reviewSort}
+                onChange={(e) => {
+                  setReviewSort(e.target.value);
+                  setReviewPage(1);
+                }}
+                className="h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="highest">Highest Rated</option>
+                <option value="lowest">Lowest Rated</option>
+              </select>
+            </div>
+          </div>
+
+          <RatingSummaryCard
+            summary={doctorRating}
+            selectedStar={reviewStarFilter}
+            onSelectStar={(star) => {
+              setReviewStarFilter(star);
+              setReviewPage(1);
+            }}
+            isLoading={isLoadingRating}
+          />
+
+          {isLoadingReviews ? (
+            <div className="space-y-4">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-32 animate-pulse rounded-2xl border bg-card" />
+              ))}
+            </div>
+          ) : !doctorReviews || doctorReviews.results.length === 0 ? (
+            <div className="rounded-2xl border border-dashed bg-card p-10 text-center text-xs text-muted-foreground">
+              {reviewStarFilter
+                ? `No ${reviewStarFilter}-star reviews published yet.`
+                : "No patient reviews have been published for this doctor yet."}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {doctorReviews.results.map((rev) => (
+                <ReviewCard
+                  key={rev.id}
+                  review={rev}
+                  showContext
+                  canReport={isAuthenticated}
+                  onReport={(r) => setReportingReview(r)}
+                />
+              ))}
+
+              {doctorReviews.total_pages > 1 && (
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reviewPage <= 1}
+                    onClick={() => setReviewPage((p) => p - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    Page {reviewPage} of {doctorReviews.total_pages}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={reviewPage >= doctorReviews.total_pages}
+                    onClick={() => setReviewPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <ReportReviewModal
+          isOpen={Boolean(reportingReview)}
+          onClose={() => setReportingReview(null)}
+          review={reportingReview}
+        />
       </div>
     </div>
   );

@@ -10,12 +10,14 @@ import {
   HelpCircle,
   Search,
   CalendarDays,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useMyAppointments } from "@/features/appointments";
 import type { AppointmentListItem, AppointmentStatus } from "@/features/appointments";
+import { ReviewFormModal } from "@/features/reviews";
 
 function StatusBadge({ status }: { status: AppointmentStatus }) {
   switch (status) {
@@ -66,8 +68,9 @@ function StatusBadge({ status }: { status: AppointmentStatus }) {
 export function PatientAppointmentsPage() {
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [reviewingAppt, setReviewingAppt] = useState<AppointmentListItem | null>(null);
 
-  const { data, isLoading, isError, error } = useMyAppointments({
+  const { data, isLoading, isError, error, refetch } = useMyAppointments({
     filter: activeTab,
     status: statusFilter !== "ALL" ? statusFilter : undefined,
   });
@@ -250,12 +253,38 @@ export function PatientAppointmentsPage() {
                         </div>
                       </div>
 
-                      <Link to={`/appointments/${appt.id}`}>
-                        <Button size="sm" variant="outline" className="gap-1.5 text-xs font-semibold">
-                          <span>Details</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {appt.status === "COMPLETED" && appt.can_review && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setReviewingAppt(appt)}
+                            className="gap-1.5 text-xs font-semibold"
+                          >
+                            <Star className="h-3.5 w-3.5 fill-current" />
+                            <span>Write Review</span>
+                          </Button>
+                        )}
+                        {appt.status === "COMPLETED" && appt.has_review && (
+                          <Link to="/patient/reviews">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="secondary"
+                              className="gap-1.5 text-xs font-semibold"
+                            >
+                              <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                              <span>{appt.review_editable ? "View / Edit Review" : "View Review"}</span>
+                            </Button>
+                          </Link>
+                        )}
+                        <Link to={`/appointments/${appt.id}`}>
+                          <Button size="sm" variant="outline" className="gap-1.5 text-xs font-semibold">
+                            <span>Details</span>
+                            <ArrowRight className="h-3 w-3" />
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -264,6 +293,15 @@ export function PatientAppointmentsPage() {
           })}
         </div>
       )}
+
+      <ReviewFormModal
+        isOpen={Boolean(reviewingAppt)}
+        onClose={() => setReviewingAppt(null)}
+        appointmentId={reviewingAppt?.id}
+        doctorName={reviewingAppt?.doctor_name}
+        clinicName={reviewingAppt?.clinic_name}
+        onSuccess={() => refetch()}
+      />
     </div>
   );
 }

@@ -64,6 +64,10 @@ export interface Appointment {
   cancellation_cutoff?: string | null;
   is_cancellable?: boolean;
   is_reschedulable?: boolean;
+  has_review?: boolean;
+  review_id?: string | null;
+  can_review?: boolean;
+  review_editable?: boolean;
   doctor: AppointmentDoctorSummary;
   clinic: AppointmentClinicSummary;
   patient: AppointmentPatientSummary;
@@ -87,6 +91,10 @@ export interface AppointmentListItem {
   cancellation_cutoff?: string | null;
   is_cancellable?: boolean;
   is_reschedulable?: boolean;
+  has_review?: boolean;
+  review_id?: string | null;
+  can_review?: boolean;
+  review_editable?: boolean;
   doctor_id: string;
   doctor_name: string;
   specialization: string;

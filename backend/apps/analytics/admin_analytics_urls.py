@@ -7,6 +7,7 @@ from .views import (
     AdminAnalyticsOverviewView,
     AdminAnalyticsReconciliationView,
     AdminAnalyticsRevenueView,
+    AdminAnalyticsReviewsView,
 )
 
 app_name = "admin-analytics"
@@ -17,6 +18,7 @@ urlpatterns = [
     path("appointments/", AdminAnalyticsAppointmentsView.as_view(), name="appointments"),
     path("clinics/", AdminAnalyticsClinicsView.as_view(), name="clinics"),
     path("doctors/", AdminAnalyticsDoctorsView.as_view(), name="doctors"),
+    path("reviews/", AdminAnalyticsReviewsView.as_view(), name="reviews"),
     path("reconciliation/", AdminAnalyticsReconciliationView.as_view(), name="reconciliation"),
     path("reports/export/", AdminAnalyticsExportView.as_view(), name="export"),
 ]

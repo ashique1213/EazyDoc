@@ -105,6 +105,10 @@ class AppointmentDetailSerializer(serializers.ModelSerializer):
     cancellation_cutoff = serializers.SerializerMethodField()
     is_cancellable = serializers.SerializerMethodField()
     is_reschedulable = serializers.SerializerMethodField()
+    has_review = serializers.SerializerMethodField()
+    review_id = serializers.SerializerMethodField()
+    can_review = serializers.SerializerMethodField()
+    review_editable = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -126,6 +130,10 @@ class AppointmentDetailSerializer(serializers.ModelSerializer):
             "cancellation_cutoff",
             "is_cancellable",
             "is_reschedulable",
+            "has_review",
+            "review_id",
+            "can_review",
+            "review_editable",
             "doctor",
             "clinic",
             "patient",
@@ -158,6 +166,26 @@ class AppointmentDetailSerializer(serializers.ModelSerializer):
         except Exception:
             return False
 
+    def _get_review(self, obj: Appointment):
+        try:
+            return obj.review
+        except Exception:
+            return None
+
+    def get_has_review(self, obj: Appointment) -> bool:
+        return self._get_review(obj) is not None
+
+    def get_review_id(self, obj: Appointment) -> Optional[str]:
+        rev = self._get_review(obj)
+        return str(rev.id) if rev else None
+
+    def get_can_review(self, obj: Appointment) -> bool:
+        return obj.status == AppointmentStatus.COMPLETED and self._get_review(obj) is None
+
+    def get_review_editable(self, obj: Appointment) -> bool:
+        rev = self._get_review(obj)
+        return bool(rev and rev.is_editable_by_patient)
+
 
 class AppointmentListSerializer(serializers.ModelSerializer):
     """
@@ -172,6 +200,10 @@ class AppointmentListSerializer(serializers.ModelSerializer):
     cancellation_cutoff = serializers.SerializerMethodField()
     is_cancellable = serializers.SerializerMethodField()
     is_reschedulable = serializers.SerializerMethodField()
+    has_review = serializers.SerializerMethodField()
+    review_id = serializers.SerializerMethodField()
+    can_review = serializers.SerializerMethodField()
+    review_editable = serializers.SerializerMethodField()
 
     class Meta:
         model = Appointment
@@ -193,6 +225,10 @@ class AppointmentListSerializer(serializers.ModelSerializer):
             "cancellation_cutoff",
             "is_cancellable",
             "is_reschedulable",
+            "has_review",
+            "review_id",
+            "can_review",
+            "review_editable",
             "doctor_id",
             "doctor_name",
             "specialization",
@@ -227,6 +263,26 @@ class AppointmentListSerializer(serializers.ModelSerializer):
             return eligible
         except Exception:
             return False
+
+    def _get_review(self, obj: Appointment):
+        try:
+            return obj.review
+        except Exception:
+            return None
+
+    def get_has_review(self, obj: Appointment) -> bool:
+        return self._get_review(obj) is not None
+
+    def get_review_id(self, obj: Appointment) -> Optional[str]:
+        rev = self._get_review(obj)
+        return str(rev.id) if rev else None
+
+    def get_can_review(self, obj: Appointment) -> bool:
+        return obj.status == AppointmentStatus.COMPLETED and self._get_review(obj) is None
+
+    def get_review_editable(self, obj: Appointment) -> bool:
+        rev = self._get_review(obj)
+        return bool(rev and rev.is_editable_by_patient)
 
 
 class AppointmentCancelRequestSerializer(serializers.Serializer):

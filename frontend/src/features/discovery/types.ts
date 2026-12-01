@@ -30,6 +30,8 @@ export interface PublicDoctor {
   is_verified: boolean;
   practice_locations: PublicClinicLocation[];
   min_consultation_fee?: string | number | null;
+  average_rating?: number;
+  review_count?: number;
 }
 
 export interface PublicClinicDoctor {
@@ -54,6 +56,7 @@ export interface PublicClinic {
   slug: string;
   branch_code?: string;
   is_main_branch?: boolean;
+  organization_id?: string | null;
   organization_name?: string | null;
   organization_slug?: string | null;
   description: string;
@@ -68,6 +71,8 @@ export interface PublicClinic {
   logo: string | null;
   timezone: string;
   doctor_count?: number;
+  average_rating?: number;
+  review_count?: number;
   doctors?: PublicClinicDoctor[];
   branding?: {
     display_name?: string;

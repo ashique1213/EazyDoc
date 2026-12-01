@@ -16,8 +16,13 @@ import {
   Layers,
   FileCheck2,
   Zap,
+  Star,
 } from "lucide-react";
 import { AdminSubscriptionTab } from "@/features/subscriptions";
+import {
+  ReviewAnalyticsSection,
+  useAdminReviewAnalytics,
+} from "@/features/reviews";
 import {
   AnalyticsFilterBar,
   AppointmentVolumeChart,
@@ -44,6 +49,7 @@ type ActiveTab =
   | "appointments"
   | "clinics"
   | "doctors"
+  | "reviews"
   | "reconciliation"
   | "subscriptions";
 
@@ -87,6 +93,12 @@ export function AdminPage() {
     refetch: refetchRec,
   } = useAdminAnalyticsReconciliation(filters);
 
+  const {
+    data: reviewAnalytics,
+    isLoading: isReviewAnalyticsLoading,
+    refetch: refetchReviewAnalytics,
+  } = useAdminReviewAnalytics(filters);
+
   const handleRefreshAll = () => {
     refetchOverview();
     refetchRevenue();
@@ -94,6 +106,7 @@ export function AdminPage() {
     refetchClinics();
     refetchDoctors();
     refetchRec();
+    refetchReviewAnalytics();
   };
 
   return (
@@ -192,6 +205,17 @@ export function AdminPage() {
         >
           <Stethoscope className="w-4 h-4" />
           Doctor Practice
+        </button>
+        <button
+          onClick={() => setActiveTab("reviews")}
+          className={`flex items-center gap-2 px-4 py-2 border-b-2 font-medium transition-colors whitespace-nowrap ${
+            activeTab === "reviews"
+              ? "border-primary text-primary font-bold"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Star className="w-4 h-4 text-amber-500" />
+          Reviews & Ratings
         </button>
         <button
           onClick={() => setActiveTab("reconciliation")}
@@ -453,6 +477,24 @@ export function AdminPage() {
       {activeTab === "doctors" && doctors && (
         <div className="space-y-6">
           <DoctorPerformanceTable doctors={doctors} />
+        </div>
+      )}
+
+      {/* Tab 6: Review Analytics */}
+      {activeTab === "reviews" && (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <Link to="/admin/reviews">
+              <Button size="sm" variant="outline" className="text-xs">
+                Open Full Review Moderation Queue →
+              </Button>
+            </Link>
+          </div>
+          <ReviewAnalyticsSection
+            data={reviewAnalytics}
+            isLoading={isReviewAnalyticsLoading}
+            title="Platform-Wide Patient Reviews & Moderation Analytics"
+          />
         </div>
       )}
 

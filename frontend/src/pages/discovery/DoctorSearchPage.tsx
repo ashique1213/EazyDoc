@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Briefcase,
   Languages,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -389,6 +390,12 @@ export function DoctorSearchPage() {
                             <Badge variant="success" className="gap-1 text-[11px] font-semibold">
                               <CheckCircle2 className="h-3 w-3" /> Verified
                             </Badge>
+                            {typeof doctor.review_count === "number" && doctor.review_count > 0 && (
+                              <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                {(doctor.average_rating ?? 0).toFixed(1)} ({doctor.review_count})
+                              </Badge>
+                            )}
                           </div>
 
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">

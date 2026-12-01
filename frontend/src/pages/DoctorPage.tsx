@@ -4,13 +4,13 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  CalendarCheck,
   CheckCircle2,
   Clock,
   Edit3,
   FileText,
   ShieldCheck,
   UserPlus,
+  Star,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,11 +18,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { useDoctorMe } from "@/features/doctors";
 import { useDoctorClinics, useDoctorClinicInvitations } from "@/features/doctorClinics";
+import { useDoctorReviewDashboard } from "@/features/reviews";
 
 export function DoctorPage() {
   const { data: doctor, isLoading } = useDoctorMe();
   const { data: associations } = useDoctorClinics();
   const { data: pendingInvitations } = useDoctorClinicInvitations();
+  const { data: reviewDash } = useDoctorReviewDashboard();
 
   const activeClinicsCount = associations?.filter((a) => a.status === "ACTIVE").length || 0;
   const pendingCount = pendingInvitations?.length || 0;
@@ -175,16 +177,24 @@ export function DoctorPage() {
           </Card>
         </Link>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <CalendarCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">--</div>
-            <p className="text-xs text-muted-foreground">Consultations finished</p>
-          </CardContent>
-        </Card>
+        <Link to="/doctor/reviews" className="block group">
+          <Card className="group-hover:border-primary/50 transition-colors">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium">Patient Rating</CardTitle>
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {reviewDash?.summary && reviewDash.summary.total_reviews > 0
+                  ? `${reviewDash.summary.average_rating.toFixed(1)}★`
+                  : "—"}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {reviewDash?.summary?.total_reviews ?? 0} reviews · {reviewDash?.summary?.awaiting_response_count ?? 0} awaiting reply
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">

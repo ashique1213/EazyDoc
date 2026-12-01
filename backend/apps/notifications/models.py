@@ -23,6 +23,10 @@ class NotificationType(models.TextChoices):
     CLINIC_INVITATION_SENT = "CLINIC_INVITATION_SENT", _("Clinic Invitation Received")
     CLINIC_INVITATION_ACCEPTED = "CLINIC_INVITATION_ACCEPTED", _("Clinic Invitation Accepted")
     CLINIC_INVITATION_REJECTED = "CLINIC_INVITATION_REJECTED", _("Clinic Invitation Rejected")
+    REVIEW_SUBMITTED = "REVIEW_SUBMITTED", _("Patient Review Submitted")
+    REVIEW_RECEIVED = "REVIEW_RECEIVED", _("New Patient Review Received")
+    REVIEW_RESPONSE_ADDED = "REVIEW_RESPONSE_ADDED", _("Doctor or Clinic Responded to Review")
+    REVIEW_MODERATED = "REVIEW_MODERATED", _("Review Moderation Decision")
 
 
 class NotificationChannel(models.TextChoices):

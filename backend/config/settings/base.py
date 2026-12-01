@@ -160,6 +160,9 @@ REST_FRAMEWORK = {
         "auth_register": "10/minute",
         "auth_password_reset": "5/minute",
         "auth_verification": "10/minute",
+        "review_create": "10/hour",
+        "review_report": "15/hour",
+        "review_response": "30/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
@@ -295,6 +298,9 @@ RAZORPAY_CURRENCY = env("RAZORPAY_CURRENCY", default="INR")
 # Platform Commission & Reservation Settings
 PLATFORM_DEFAULT_COMMISSION_RATE = Decimal(str(env("PLATFORM_DEFAULT_COMMISSION_RATE", default="5.00")))
 PAYMENT_RESERVATION_TIMEOUT_MINUTES = env.int("PAYMENT_RESERVATION_TIMEOUT_MINUTES", default=15)
+
+# Patient Reviews Settings
+REVIEW_EDIT_WINDOW_DAYS = env.int("REVIEW_EDIT_WINDOW_DAYS", default=7)
 
 # Email Settings
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
