@@ -41,6 +41,7 @@ class PublicDoctorListSerializer(serializers.ModelSerializer):
     min_consultation_fee = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.IntegerField(read_only=True, default=0)
+    is_favorited = serializers.SerializerMethodField()
 
     class Meta:
         model = Doctor
@@ -58,12 +59,19 @@ class PublicDoctorListSerializer(serializers.ModelSerializer):
             "min_consultation_fee",
             "average_rating",
             "review_count",
+            "is_favorited",
         ]
         read_only_fields = fields
 
     def get_average_rating(self, obj: Doctor) -> float:
         val = getattr(obj, "average_rating", None)
         return round(float(val), 2) if val is not None else 0.0
+
+    def get_is_favorited(self, obj: Doctor) -> bool:
+        fav_ids = self.context.get("favorite_doctor_ids")
+        if fav_ids is not None:
+            return obj.id in fav_ids
+        return bool(getattr(obj, "is_favorited", False))
 
     @extend_schema_field(PublicClinicLocationSerializer(many=True))
     def get_practice_locations(self, obj: Doctor):
@@ -98,6 +106,7 @@ class PublicDoctorDetailSerializer(serializers.ModelSerializer):
     practice_locations = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.IntegerField(read_only=True, default=0)
+    is_favorited = serializers.SerializerMethodField()
 
     class Meta:
         model = Doctor
@@ -114,12 +123,16 @@ class PublicDoctorDetailSerializer(serializers.ModelSerializer):
             "practice_locations",
             "average_rating",
             "review_count",
+            "is_favorited",
         ]
         read_only_fields = fields
 
     def get_average_rating(self, obj: Doctor) -> float:
         val = getattr(obj, "average_rating", None)
         return round(float(val), 2) if val is not None else 0.0
+
+    def get_is_favorited(self, obj: Doctor) -> bool:
+        return bool(getattr(obj, "is_favorited", False))
 
     @extend_schema_field(PublicClinicLocationSerializer(many=True))
     def get_practice_locations(self, obj: Doctor):

@@ -198,13 +198,27 @@ class PublicDoctorSearchView(APIView):
                 rating_map[row["doctor_id"]] = (row["avg"], row["cnt"])
 
         # Attach filtered_locations and ratings to each doctor instance
+        fav_ids = set()
+        if request.user.is_authenticated and getattr(request.user, "role", None) == "PATIENT" and doc_ids:
+            from apps.patients.models import PatientFavoriteDoctor
+            fav_ids = set(
+                PatientFavoriteDoctor.objects.filter(
+                    patient=request.user,
+                    doctor_id__in=doc_ids,
+                ).values_list("doctor_id", flat=True)
+            )
+
         for doc in page:
             doc.filtered_locations = getattr(doc, "prefetched_eligible_locations", [])
             avg, cnt = rating_map.get(doc.id, (None, 0))
             doc.average_rating = avg
             doc.review_count = cnt
 
-        serializer = PublicDoctorListSerializer(page, many=True, context={"request": request})
+        serializer = PublicDoctorListSerializer(
+            page,
+            many=True,
+            context={"request": request, "favorite_doctor_ids": fav_ids},
+        )
         return paginator.get_paginated_response(serializer.data)
 
 
@@ -261,6 +275,15 @@ class PublicDoctorDetailView(APIView):
         ]
         if not active_locations:
             raise NotFound("Doctor profile has no active clinic practice locations.")
+
+        if request.user.is_authenticated and getattr(request.user, "role", None) == "PATIENT":
+            from apps.patients.models import PatientFavoriteDoctor
+            doctor.is_favorited = PatientFavoriteDoctor.objects.filter(
+                patient=request.user,
+                doctor=doctor,
+            ).exists()
+        else:
+            doctor.is_favorited = False
 
         serializer = PublicDoctorDetailSerializer(doctor, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)

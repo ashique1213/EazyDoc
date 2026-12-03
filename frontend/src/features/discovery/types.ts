@@ -32,6 +32,7 @@ export interface PublicDoctor {
   min_consultation_fee?: string | number | null;
   average_rating?: number;
   review_count?: number;
+  is_favorited?: boolean;
 }
 
 export interface PublicClinicDoctor {
