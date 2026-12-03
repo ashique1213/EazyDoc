@@ -12,19 +12,34 @@ import {
   Briefcase,
   Languages,
   Star,
+  Heart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuthStore } from "@/features/auth";
 import {
   useCities,
   useDoctorSearch,
   useSpecializations,
 } from "@/features/discovery";
+import {
+  useAddFavoriteDoctor,
+  useFavoriteDoctors,
+  useRemoveFavoriteDoctor,
+} from "@/features/patients";
 
 export function DoctorSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user, isAuthenticated } = useAuthStore();
+  const isPatient = isAuthenticated && user?.role === "PATIENT";
+  const { data: favoritesData } = useFavoriteDoctors(isPatient);
+  const addFavorite = useAddFavoriteDoctor();
+  const removeFavorite = useRemoveFavoriteDoctor();
+  const favoriteDoctorIds = favoritesData
+    ? new Set(favoritesData.results.map((item) => item.doctor_id))
+    : null;
 
   // Read URL params
   const searchQuery = searchParams.get("search") || "";
@@ -462,12 +477,44 @@ export function DoctorSearchPage() {
                           <span className="text-[11px] text-muted-foreground">per consultation</span>
                         </div>
 
-                        <Link to={`/doctors/${doctor.id}`}>
-                          <Button className="gap-2 shadow-sm" size="default">
-                            <span>View Profile & Slots</span>
-                            <ArrowRight className="h-4 w-4" />
-                          </Button>
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          {isPatient ? (
+                            (() => {
+                              const isFav = favoriteDoctorIds
+                                ? favoriteDoctorIds.has(doctor.id)
+                                : Boolean(doctor.is_favorited);
+                              return (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label={isFav ? "Remove from saved doctors" : "Save doctor"}
+                                  title={isFav ? "Saved doctor" : "Save doctor"}
+                                  disabled={addFavorite.isPending || removeFavorite.isPending}
+                                  onClick={() =>
+                                    isFav
+                                      ? removeFavorite.mutate(doctor.id)
+                                      : addFavorite.mutate(doctor.id)
+                                  }
+                                  className={
+                                    isFav
+                                      ? "border-rose-500/40 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+                                      : "text-muted-foreground hover:text-rose-600"
+                                  }
+                                >
+                                  <Heart className={isFav ? "h-4 w-4 fill-rose-600" : "h-4 w-4"} />
+                                </Button>
+                              );
+                            })()
+                          ) : null}
+
+                          <Link to={`/doctors/${doctor.id}`}>
+                            <Button className="gap-2 shadow-sm" size="default">
+                              <span>View Profile & Slots</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </Button>
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   </CardContent>

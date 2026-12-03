@@ -17,12 +17,18 @@ import {
   CalendarCheck,
   Sparkles,
   Star,
+  Heart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useDoctorAvailability, useDoctorDetail } from "@/features/discovery";
 import { useAuthStore } from "@/features/auth";
+import {
+  useAddFavoriteDoctor,
+  useFavoriteDoctors,
+  useRemoveFavoriteDoctor,
+} from "@/features/patients";
 import { BookingReviewModal } from "@/features/appointments/BookingReviewModal";
 import {
   RatingSummaryCard,
@@ -32,6 +38,42 @@ import {
   useDoctorReviews,
   type ReviewItem,
 } from "@/features/reviews";
+
+function DoctorSaveButton({
+  doctorId,
+  initialFavorited,
+}: {
+  doctorId: string;
+  initialFavorited: boolean;
+}) {
+  const { data: favoritesData } = useFavoriteDoctors(true);
+  const addFavorite = useAddFavoriteDoctor();
+  const removeFavorite = useRemoveFavoriteDoctor();
+
+  const isFavorited = favoritesData
+    ? favoritesData.results.some((item) => item.doctor_id === doctorId)
+    : initialFavorited;
+
+  const isPending = addFavorite.isPending || removeFavorite.isPending;
+
+  return (
+    <Button
+      type="button"
+      variant={isFavorited ? "secondary" : "outline"}
+      size="sm"
+      disabled={isPending}
+      onClick={() => (isFavorited ? removeFavorite.mutate(doctorId) : addFavorite.mutate(doctorId))}
+      className={
+        isFavorited
+          ? "gap-1.5 border-rose-500/40 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20"
+          : "gap-1.5"
+      }
+    >
+      <Heart className={isFavorited ? "h-4 w-4 fill-rose-600" : "h-4 w-4"} />
+      <span>{isFavorited ? "Saved Doctor" : "Save Doctor"}</span>
+    </Button>
+  );
+}
 
 export function DoctorDetailPage() {
   const { doctorId } = useParams<{ doctorId: string }>();
@@ -202,19 +244,25 @@ export function DoctorDetailPage() {
 
             {/* Core Info */}
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground">
-                  {doctor.full_name}
-                </h1>
-                <Badge variant="success" className="gap-1 px-2.5 py-0.5 text-xs font-semibold">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Verified Practitioner
-                </Badge>
-                {doctorRating && doctorRating.total_reviews > 0 && (
-                  <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
-                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    {doctorRating.average_rating.toFixed(1)} ({doctorRating.total_reviews} review{doctorRating.total_reviews === 1 ? "" : "s"})
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground">
+                    {doctor.full_name}
+                  </h1>
+                  <Badge variant="success" className="gap-1 px-2.5 py-0.5 text-xs font-semibold">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Verified Practitioner
                   </Badge>
-                )}
+                  {doctorRating && doctorRating.total_reviews > 0 && (
+                    <Badge variant="outline" className="gap-1 border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-bold">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {doctorRating.average_rating.toFixed(1)} ({doctorRating.total_reviews} review{doctorRating.total_reviews === 1 ? "" : "s"})
+                    </Badge>
+                  )}
+                </div>
+
+                {isAuthenticated && user?.role === "PATIENT" ? (
+                  <DoctorSaveButton doctorId={doctor.id} initialFavorited={Boolean(doctor.is_favorited)} />
+                ) : null}
               </div>
 
               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">

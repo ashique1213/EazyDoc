@@ -34,6 +34,7 @@ import {
   ReportUnavailabilityModal,
 } from "@/features/appointments";
 import type { AppointmentStatus } from "@/features/appointments";
+import { AppointmentReceiptSection } from "@/features/patients";
 import { AppointmentPaymentCard } from "@/features/payments";
 import {
   ReviewCard,
@@ -558,6 +559,9 @@ export function AppointmentDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Server-generated Booking Confirmation & Verified Payment Receipt */}
+      {isPatient ? <AppointmentReceiptSection appointmentId={appointment.id} /> : null}
 
       {/* Action Footer */}
       <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-4 pt-2">
