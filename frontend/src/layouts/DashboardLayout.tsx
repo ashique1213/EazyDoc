@@ -19,6 +19,10 @@ import {
   Palette,
   Layers,
   Star,
+  Heart,
+  CalendarDays,
+  UserCheck,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -314,11 +318,39 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
                 <span>My Appointments</span>
               </Link>
               <Link
+                to="/patient/calendar"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <CalendarDays className="h-4 w-4" />
+                <span>Calendar</span>
+              </Link>
+              <Link
+                to="/patient/favorites"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Heart className="h-4 w-4 text-rose-500" />
+                <span>Saved Doctors</span>
+              </Link>
+              <Link
                 to="/patient/reviews"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
                 <Star className="h-4 w-4 text-amber-500" />
                 <span>My Reviews</span>
+              </Link>
+              <Link
+                to="/patient/profile"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <UserCheck className="h-4 w-4" />
+                <span>Profile</span>
+              </Link>
+              <Link
+                to="/patient/settings"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Settings className="h-4 w-4" />
+                <span>Settings & Privacy</span>
               </Link>
               <Link
                 to="/doctors"

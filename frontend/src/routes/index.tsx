@@ -54,6 +54,10 @@ import PublicClinicDetailPage from "@/pages/discovery/PublicClinicDetailPage";
 import AppointmentDetailPage from "@/pages/appointments/AppointmentDetailPage";
 import PatientAppointmentsPage from "@/pages/appointments/PatientAppointmentsPage";
 import PatientReviewsPage from "@/pages/patient/PatientReviewsPage";
+import { SavedDoctorsPage } from "@/pages/patient/SavedDoctorsPage";
+import { PatientProfilePage } from "@/pages/patient/PatientProfilePage";
+import { PatientSettingsPage } from "@/pages/patient/PatientSettingsPage";
+import { PatientCalendarPage } from "@/pages/patient/PatientCalendarPage";
 import DoctorReviewsPage from "@/pages/doctor/DoctorReviewsPage";
 import ClinicReviewsPage from "@/pages/clinic/ClinicReviewsPage";
 import AdminReviewsPage from "@/pages/admin/AdminReviewsPage";
@@ -262,8 +266,24 @@ export const router = createBrowserRouter([
         element: <PatientAppointmentsPage />,
       },
       {
+        path: "calendar",
+        element: <PatientCalendarPage />,
+      },
+      {
+        path: "favorites",
+        element: <SavedDoctorsPage />,
+      },
+      {
         path: "reviews",
         element: <PatientReviewsPage />,
+      },
+      {
+        path: "profile",
+        element: <PatientProfilePage />,
+      },
+      {
+        path: "settings",
+        element: <PatientSettingsPage />,
       },
     ],
   },
