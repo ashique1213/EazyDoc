@@ -79,6 +79,13 @@ class NotificationService:
             logger.info("Skipping payment update for user %s per preferences.", recipient.id)
             return None
 
+        if (
+            notification_type == NotificationType.REVIEW_RESPONSE_ADDED
+            and not prefs.review_responses_enabled
+        ):
+            logger.info("Skipping review response notification for user %s per preferences.", recipient.id)
+            return None
+
         # Check idempotency if key provided
         if idempotency_key:
             existing_delivery = NotificationDelivery.objects.filter(

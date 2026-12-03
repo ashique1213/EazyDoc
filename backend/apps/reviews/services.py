@@ -69,12 +69,25 @@ def sanitize_user_text(value: Optional[str], max_length: int = 2000) -> str:
 def get_public_author_display(user: Optional[User], is_anonymous: bool = False) -> str:
     """
     Returns a privacy-safe display name for public review feeds.
-    Never exposes email, phone number, or internal account IDs.
+    Respects patient privacy display preferences and never exposes email, phone, or internal IDs.
     """
     if is_anonymous or not user:
         return "Verified Patient"
+
+    pref = None
+    try:
+        profile = getattr(user, "patient_profile", None)
+        if profile:
+            if profile.default_anonymous_reviews or profile.review_display_preference == "ANONYMOUS":
+                return "Verified Patient"
+            pref = profile.review_display_preference
+    except Exception:
+        pass
+
     first = (getattr(user, "first_name", "") or "").strip()
     last = (getattr(user, "last_name", "") or "").strip()
+    if pref == "FIRST_NAME" and first:
+        return first
     if first and last:
         return f"{first} {last[0].upper()}."
     if first:

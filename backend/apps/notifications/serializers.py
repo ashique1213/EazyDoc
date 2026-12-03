@@ -53,6 +53,7 @@ class NotificationPreferenceSerializer(serializers.ModelSerializer):
             "appointment_updates_enabled",
             "payment_updates_enabled",
             "clinic_announcements_enabled",
+            "review_responses_enabled",
             "updated_at",
         ]
         read_only_fields = ["updated_at"]

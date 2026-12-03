@@ -192,6 +192,7 @@ class NotificationPreference(models.Model):
     appointment_updates_enabled = models.BooleanField(_("appointment updates enabled"), default=True)
     payment_updates_enabled = models.BooleanField(_("payment updates enabled"), default=True)
     clinic_announcements_enabled = models.BooleanField(_("clinic announcements enabled"), default=True)
+    review_responses_enabled = models.BooleanField(_("review responses enabled"), default=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
 
