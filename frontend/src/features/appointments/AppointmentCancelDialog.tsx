@@ -11,10 +11,28 @@ import { Button } from "@/components/ui/button";
 import { useCancelAppointment } from "./hooks";
 import type { Appointment } from "./types";
 
+interface CancelDialogAppointment {
+  id: string;
+  booking_reference: string;
+  start_at: string;
+  status: Appointment["status"];
+  reschedule_required?: boolean;
+  is_cancellable?: boolean;
+  doctor: {
+    id: string;
+    full_name: string;
+  };
+  clinic: {
+    id: string;
+    name: string;
+    timezone?: string;
+  };
+}
+
 interface AppointmentCancelDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  appointment: Appointment;
+  appointment: CancelDialogAppointment;
   onSuccess?: () => void;
 }
 

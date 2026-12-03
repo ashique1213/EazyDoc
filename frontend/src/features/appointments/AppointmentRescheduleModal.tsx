@@ -16,10 +16,28 @@ import type { AvailabilitySlot, PublicAvailabilityResponse } from "@/features/di
 import { useRescheduleAppointment } from "./hooks";
 import type { Appointment } from "./types";
 
+interface RescheduleModalAppointment {
+  id: string;
+  booking_reference: string;
+  start_at: string;
+  status: Appointment["status"];
+  reschedule_required?: boolean;
+  is_reschedulable?: boolean;
+  doctor: {
+    id: string;
+    full_name: string;
+  };
+  clinic: {
+    id: string;
+    name: string;
+    timezone?: string;
+  };
+}
+
 interface AppointmentRescheduleModalProps {
   isOpen: boolean;
   onClose: () => void;
-  appointment: Appointment;
+  appointment: RescheduleModalAppointment;
   onSuccess?: () => void;
 }
 
