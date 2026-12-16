@@ -23,6 +23,7 @@ import {
   ReportUnavailabilityModal,
 } from "@/features/appointments";
 import type { Appointment } from "@/features/appointments/types";
+import { logger } from "@/lib/logger";
 
 export function ClinicAppointmentsPage() {
   const { activeClinic, activeClinicId } = useActiveClinic();
@@ -73,7 +74,7 @@ export function ClinicAppointmentsPage() {
       await confirmMutation.mutateAsync(id);
       refetch();
     } catch (err) {
-      console.error(err);
+      logger.error("Failed to confirm clinic appointment", err, { appointmentId: id }, "ClinicAppointmentsPage");
     }
   };
 
@@ -83,7 +84,7 @@ export function ClinicAppointmentsPage() {
         await completeMutation.mutateAsync(id);
         refetch();
       } catch (err) {
-        console.error(err);
+        logger.error("Failed to complete clinic appointment", err, { appointmentId: id }, "ClinicAppointmentsPage");
       }
     }
   };
@@ -94,7 +95,7 @@ export function ClinicAppointmentsPage() {
         await noShowMutation.mutateAsync(id);
         refetch();
       } catch (err) {
-        console.error(err);
+        logger.error("Failed to mark appointment No-Show", err, { appointmentId: id }, "ClinicAppointmentsPage");
       }
     }
   };

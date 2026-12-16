@@ -11,6 +11,7 @@ import { subscriptionsApi } from "@/features/subscriptions/api";
 import { BranchSelector } from "@/features/organizations/components/BranchSelector";
 import { DomainVerificationPanel } from "@/features/organizations/components/DomainVerificationPanel";
 import type { BranchSummary, ClinicDomain } from "@/features/organizations/types";
+import { logger } from "@/lib/logger";
 
 export default function BranchDomainsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,7 +32,7 @@ export default function BranchDomainsPage() {
       setDomains(domainList);
       setIsEntitled(summary?.custom_domains?.allowed ?? true);
     } catch (err) {
-      console.error(err);
+      logger.error("Failed to load branch domains", err, { branchId }, "BranchDomainsPage");
     }
   };
 
@@ -49,7 +50,7 @@ export default function BranchDomainsPage() {
           await loadData(targetId);
         }
       } catch (err) {
-        console.error(err);
+        logger.error("Failed to initialize branch domains", err, undefined, "BranchDomainsPage");
       } finally {
         setLoading(false);
       }

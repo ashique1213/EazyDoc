@@ -5,6 +5,7 @@ import { getOrganizations, addBranch, getBranchAnalytics } from "@/features/orga
 import { BranchSelector } from "@/features/organizations/components/BranchSelector";
 import { BranchAnalyticsCard } from "@/features/organizations/components/BranchAnalyticsCard";
 import type { ClinicOrganization, BranchAnalytics } from "@/features/organizations/types";
+import { logger } from "@/lib/logger";
 
 export default function BranchManagementPage() {
   const [organizations, setOrganizations] = useState<ClinicOrganization[]>([]);
@@ -41,12 +42,12 @@ export default function BranchManagementPage() {
             const analytics = await getBranchAnalytics(firstBranch.id);
             setBranchAnalytics(analytics);
           } catch (e) {
-            console.error(e);
+            logger.error("Failed to load branch analytics", e, { branchId: firstBranch.id }, "BranchManagementPage");
           }
         }
       }
     } catch (err: unknown) {
-      console.error(err);
+      logger.error("Failed to load organizations", err, undefined, "BranchManagementPage");
     } finally {
       setLoading(false);
     }
@@ -63,7 +64,7 @@ export default function BranchManagementPage() {
       const analytics = await getBranchAnalytics(branchId);
       setBranchAnalytics(analytics);
     } catch (e) {
-      console.error(e);
+      logger.error("Failed to switch branch analytics", e, { branchId }, "BranchManagementPage");
     }
   };
 

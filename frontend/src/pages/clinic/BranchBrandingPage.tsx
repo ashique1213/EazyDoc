@@ -5,6 +5,7 @@ import { subscriptionsApi } from "@/features/subscriptions/api";
 import { BranchSelector } from "@/features/organizations/components/BranchSelector";
 import { BrandingEditor } from "@/features/organizations/components/BrandingEditor";
 import type { BranchSummary, ClinicBranding } from "@/features/organizations/types";
+import { logger } from "@/lib/logger";
 
 export default function BranchBrandingPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,7 +36,7 @@ export default function BranchBrandingPage() {
           setIsEntitled(summary?.white_label?.allowed ?? true);
         }
       } catch (err) {
-        console.error(err);
+        logger.error("Failed to initialize branch branding", err, undefined, "BranchBrandingPage");
       } finally {
         setLoading(false);
       }
@@ -56,7 +57,7 @@ export default function BranchBrandingPage() {
       setBranding(brandingData);
       setIsEntitled(summary?.white_label?.allowed ?? true);
     } catch (err) {
-      console.error(err);
+      logger.error("Failed to load branch branding", err, { branchId }, "BranchBrandingPage");
     } finally {
       setLoading(false);
     }

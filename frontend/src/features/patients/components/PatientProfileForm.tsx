@@ -8,6 +8,12 @@ import { useAuthStore } from "@/features/auth/auth-store";
 import { useUpdatePatientProfile, useUploadPatientProfileImage } from "../hooks";
 import type { GenderChoice, PatientProfileData } from "../types";
 import { PortalInlineAlert } from "./PortalFeedback";
+import {
+  validateEmail,
+  validateOptionalPhone,
+  validateOptionalPostalCode,
+  validatePastOrTodayDate,
+} from "@/lib/validators";
 
 interface PatientProfileFormProps {
   profile: PatientProfileData;
@@ -71,6 +77,14 @@ export function PatientProfileForm({ profile }: PatientProfileFormProps) {
     if (!file) return;
     setErrorMessage(null);
     setStatusMessage(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setErrorMessage("Please upload a JPG, PNG, or WEBP image.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setErrorMessage("Profile photo must not exceed 2 MB.");
+      return;
+    }
     uploadImage.mutate(file, {
       onSuccess: () => {
         setStatusMessage("Profile photo updated successfully.");
@@ -85,6 +99,22 @@ export function PatientProfileForm({ profile }: PatientProfileFormProps) {
     e.preventDefault();
     setErrorMessage(null);
     setStatusMessage(null);
+
+    if (!firstName.trim() || !lastName.trim()) {
+      setErrorMessage("First and last name cannot be blank.");
+      return;
+    }
+    const validationErr =
+      validateEmail(email) ||
+      validateOptionalPhone(phone) ||
+      validatePastOrTodayDate(dateOfBirth, "Date of birth") ||
+      validateOptionalPostalCode(postalCode) ||
+      validateOptionalPhone(emergencyPhone);
+    if (validationErr) {
+      setErrorMessage(validationErr);
+      return;
+    }
+
     updateProfile.mutate(
       {
         first_name: firstName.trim(),

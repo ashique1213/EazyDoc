@@ -10,6 +10,7 @@ import type {
   TimeOffReasonCategory,
 } from "../types";
 import { PortalInlineAlert } from "./PortalPrimitives";
+import { validateDateTimeWindow } from "@/lib/validators";
 
 interface TimeOffRequestFormProps {
   activeAssociations: DoctorPortalClinicAssociation[];
@@ -38,6 +39,12 @@ export const TimeOffRequestForm: React.FC<TimeOffRequestFormProps> = ({
     const targetClinic = clinicId || activeAssociations[0]?.clinic.id;
     if (!targetClinic) {
       setErrorMsg("Please select an active clinic affiliation.");
+      return;
+    }
+
+    const windowErr = validateDateTimeWindow(startDatetime, endDatetime);
+    if (windowErr) {
+      setErrorMsg(windowErr);
       return;
     }
 

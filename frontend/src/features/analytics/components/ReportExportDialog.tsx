@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Download, X, FileText, Check } from "lucide-react";
 import type { AnalyticsFilterParams } from "../types";
 import { analyticsApi } from "../api";
+import { logger } from "@/lib/logger";
 
 interface ReportExportDialogProps {
   isOpen: boolean;
@@ -52,7 +53,7 @@ export const ReportExportDialog: React.FC<ReportExportDialogProps> = ({
       }
       onClose();
     } catch (err) {
-      console.error("Export failed:", err);
+      logger.error("Analytics report export failed", err, { selectedType }, "ReportExportDialog");
     } finally {
       setIsExporting(false);
     }

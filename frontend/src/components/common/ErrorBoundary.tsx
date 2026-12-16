@@ -1,4 +1,5 @@
 import React, { Component, ReactNode } from "react";
+import { logger } from "@/lib/logger";
 
 interface Props {
   children: ReactNode;
@@ -35,16 +36,16 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     this.setState({ errorInfo });
-    // Log structured frontend error to console
-    console.error("[EazyDoc ErrorBoundary Caught Exception]", {
-      correlationId: this.state.correlationId,
-      message: error.message,
-      name: error.name,
-      stack: error.stack,
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
-      url: window.location.href,
-    });
+    logger.error(
+      "Unhandled React render error caught by ErrorBoundary",
+      error,
+      {
+        correlationId: this.state.correlationId,
+        componentStack: errorInfo.componentStack,
+        url: window.location.href,
+      },
+      "ErrorBoundary"
+    );
   }
 
   private handleReset = () => {

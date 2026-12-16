@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Building2, Plus, MapPin, ExternalLink } from "lucide-react";
 import { getOrganizations, createOrganization } from "@/features/organizations/api";
 import type { ClinicOrganization } from "@/features/organizations/types";
+import { logger } from "@/lib/logger";
 
 export default function OrganizationOverviewPage() {
   const [organizations, setOrganizations] = useState<ClinicOrganization[]>([]);
@@ -21,7 +22,7 @@ export default function OrganizationOverviewPage() {
       const data = await getOrganizations();
       setOrganizations(data);
     } catch (err: unknown) {
-      console.error(err);
+      logger.error("Failed to load clinic organizations", err, undefined, "OrganizationOverviewPage");
     } finally {
       setLoading(false);
     }
