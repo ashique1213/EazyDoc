@@ -164,6 +164,7 @@ REST_FRAMEWORK = {
         "review_report": "15/hour",
         "review_response": "30/hour",
         "patient_sensitive": "20/hour",
+        "doctor_sensitive": "30/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",

@@ -140,6 +140,12 @@ class Doctor(models.Model):
         default="English",
         help_text=_("Comma-separated languages spoken with patients (e.g. English, Hindi)."),
     )
+    consultation_preferences = models.JSONField(
+        _("consultation preferences"),
+        default=dict,
+        blank=True,
+        help_text=_("Structured practitioner consultation preferences (e.g., consultation modes, buffer guidance)."),
+    )
     profile_photo = models.ImageField(
         _("profile photo"),
         upload_to="doctor_photos/",

@@ -208,6 +208,7 @@ class DoctorClinicClinicSummarySerializer(serializers.ModelSerializer):
     """Safe, minimal clinic representation for doctor's view of associations."""
 
     logo = serializers.ImageField(read_only=True)
+    organization_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Clinic
@@ -215,6 +216,9 @@ class DoctorClinicClinicSummarySerializer(serializers.ModelSerializer):
             "id",
             "name",
             "slug",
+            "branch_code",
+            "is_main_branch",
+            "organization_name",
             "email",
             "phone",
             "address_line_1",
@@ -223,10 +227,15 @@ class DoctorClinicClinicSummarySerializer(serializers.ModelSerializer):
             "state",
             "pincode",
             "country",
+            "timezone",
+            "is_publicly_bookable",
             "logo",
             "status",
         ]
         read_only_fields = fields
+
+    def get_organization_name(self, obj) -> str | None:
+        return obj.organization.name if obj.organization_id and obj.organization else None
 
 
 class DoctorClinicSerializer(serializers.ModelSerializer):
@@ -235,6 +244,8 @@ class DoctorClinicSerializer(serializers.ModelSerializer):
     doctor = DoctorClinicDoctorSummarySerializer(read_only=True)
     clinic = DoctorClinicClinicSummarySerializer(read_only=True)
     invited_by = ClinicOwnerSummarySerializer(read_only=True)
+    active_shifts_count = serializers.SerializerMethodField()
+    schedule_status = serializers.SerializerMethodField()
 
     class Meta:
         from .models import DoctorClinic
@@ -250,6 +261,8 @@ class DoctorClinicSerializer(serializers.ModelSerializer):
             "consultation_fee",
             "follow_up_fee",
             "appointment_duration_minutes",
+            "active_shifts_count",
+            "schedule_status",
             "accepted_at",
             "rejected_at",
             "removed_at",
@@ -257,6 +270,14 @@ class DoctorClinicSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = fields
+
+    def get_active_shifts_count(self, obj) -> int:
+        if hasattr(obj, "active_shifts_count"):
+            return obj.active_shifts_count or 0
+        return obj.schedules.filter(is_active=True).count()
+
+    def get_schedule_status(self, obj) -> str:
+        return "CONFIGURED" if self.get_active_shifts_count(obj) > 0 else "UNCONFIGURED"
 
 
 class DoctorClinicInvitationCreateSerializer(serializers.Serializer):

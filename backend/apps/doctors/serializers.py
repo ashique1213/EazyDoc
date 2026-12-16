@@ -103,6 +103,7 @@ class DoctorProfileSerializer(serializers.ModelSerializer):
             "years_of_experience",
             "bio",
             "languages",
+            "consultation_preferences",
             "profile_photo",
             "verification_status",
             "is_verified",
@@ -144,6 +145,7 @@ class DoctorProfileCreateSerializer(serializers.ModelSerializer):
             "years_of_experience",
             "bio",
             "languages",
+            "consultation_preferences",
             "profile_photo",
             "created_at",
         ]
@@ -240,6 +242,7 @@ class DoctorProfileUpdateSerializer(serializers.ModelSerializer):
             "years_of_experience",
             "bio",
             "languages",
+            "consultation_preferences",
             "profile_photo",
         ]
 
@@ -340,6 +343,7 @@ class DoctorAdminDetailSerializer(serializers.ModelSerializer):
             "years_of_experience",
             "bio",
             "languages",
+            "consultation_preferences",
             "profile_photo",
             "verification_status",
             "is_verified",
