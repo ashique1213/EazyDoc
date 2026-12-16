@@ -31,6 +31,11 @@ import DoctorProfilePage from "@/pages/doctor/DoctorProfilePage";
 import DoctorVerificationPage from "@/pages/doctor/DoctorVerificationPage";
 import DoctorClinicsPage from "@/pages/doctor/DoctorClinicsPage";
 import DoctorSchedulesPage from "@/pages/doctor/DoctorSchedulesPage";
+import DoctorAppointmentsPage from "@/pages/doctor/DoctorAppointmentsPage";
+import DoctorAppointmentDetailPage from "@/pages/doctor/DoctorAppointmentDetailPage";
+import DoctorTimeOffPage from "@/pages/doctor/DoctorTimeOffPage";
+import DoctorEarningsPage from "@/pages/doctor/DoctorEarningsPage";
+import DoctorSettingsPage from "@/pages/doctor/DoctorSettingsPage";
 import PatientPage from "@/pages/PatientPage";
 import AdminPage from "@/pages/AdminPage";
 import AdminClinicsPage from "@/pages/admin/AdminClinicsPage";
@@ -228,6 +233,14 @@ export const router = createBrowserRouter([
         element: <DoctorPage />,
       },
       {
+        path: "appointments",
+        element: <DoctorAppointmentsPage />,
+      },
+      {
+        path: "appointments/:appointmentId",
+        element: <DoctorAppointmentDetailPage />,
+      },
+      {
         path: "profile",
         element: <DoctorProfilePage />,
       },
@@ -244,8 +257,24 @@ export const router = createBrowserRouter([
         element: <DoctorSchedulesPage />,
       },
       {
+        path: "time-off",
+        element: <DoctorTimeOffPage />,
+      },
+      {
+        path: "earnings",
+        element: <DoctorEarningsPage />,
+      },
+      {
         path: "reviews",
         element: <DoctorReviewsPage />,
+      },
+      {
+        path: "notifications",
+        element: <NotificationsPage />,
+      },
+      {
+        path: "settings",
+        element: <DoctorSettingsPage />,
       },
     ],
   },

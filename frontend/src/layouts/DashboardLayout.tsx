@@ -23,6 +23,8 @@ import {
   CalendarDays,
   UserCheck,
   Settings,
+  IndianRupee,
+  CalendarOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -263,42 +265,77 @@ export function DashboardLayout({ roleTitle = "Dashboard" }: DashboardLayoutProp
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-accent transition-colors"
               >
                 <LayoutDashboard className="h-4 w-4 text-primary" />
-                <span>Overview</span>
+                <span>Dashboard</span>
               </Link>
               <Link
-                to="/doctor/profile"
+                to="/doctor/appointments"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
-                <UserCircle className="h-4 w-4" />
-                <span>Doctor Profile</span>
+                <CalendarDays className="h-4 w-4 text-primary" />
+                <span>My Appointments</span>
+              </Link>
+              <Link
+                to="/doctor/schedules"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Calendar className="h-4 w-4" />
+                <span>My Schedule</span>
               </Link>
               <Link
                 to="/doctor/clinics"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
                 <Building2 className="h-4 w-4" />
-                <span>Associated Clinics</span>
+                <span>My Clinics</span>
               </Link>
               <Link
-                to="/doctor/schedules"
+                to="/doctor/time-off"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
-                <Calendar className="h-4 w-4 text-primary" />
-                <span>Schedule & Leaves</span>
+                <CalendarOff className="h-4 w-4 text-amber-600" />
+                <span>Time Off</span>
+              </Link>
+              <Link
+                to="/doctor/earnings"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <IndianRupee className="h-4 w-4 text-emerald-600" />
+                <span>Earnings</span>
               </Link>
               <Link
                 to="/doctor/reviews"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
                 <Star className="h-4 w-4 text-amber-500" />
-                <span>Reviews & Ratings</span>
+                <span>Reviews</span>
+              </Link>
+              <Link
+                to="/doctor/profile"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <UserCircle className="h-4 w-4" />
+                <span>Professional Profile</span>
               </Link>
               <Link
                 to="/doctor/verification"
                 className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
               >
                 <ShieldCheck className="h-4 w-4" />
-                <span>Verification Status</span>
+                <span>Verification</span>
+              </Link>
+              <Link
+                to="/doctor/notifications"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Bell className="h-4 w-4" />
+                <span>Notifications</span>
+              </Link>
+              <Link
+                to="/doctor/settings"
+                className="flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+              >
+                <Settings className="h-4 w-4" />
+                <span>Settings</span>
               </Link>
             </>
           ) : user?.role === "PATIENT" ? (
