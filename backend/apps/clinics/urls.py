@@ -60,6 +60,10 @@ from apps.reviews.views import (
     PublicClinicRatingSummaryView,
     PublicClinicReviewsListView,
 )
+from apps.doctors.portal_views import (
+    ClinicTimeOffRequestsListView,
+    ClinicTimeOffReviewView,
+)
 
 app_name = "clinics"
 
@@ -80,6 +84,9 @@ urlpatterns = [
     path("<uuid:clinic_id>/doctor-invitations/", ClinicDoctorInvitationView.as_view(), name="clinic-doctor-invitations"),
     path("<uuid:clinic_id>/doctors/<uuid:association_id>/settings/", ClinicDoctorSettingsUpdateView.as_view(), name="clinic-doctor-settings"),
     path("<uuid:clinic_id>/doctors/<uuid:association_id>/remove/", ClinicDoctorRemoveView.as_view(), name="clinic-doctor-remove"),
+    path("<uuid:clinic_id>/time-off-requests/", ClinicTimeOffRequestsListView.as_view(), name="clinic-time-off-requests"),
+    path("<uuid:clinic_id>/time-off-requests/<uuid:request_id>/approve/", ClinicTimeOffReviewView.as_view(decision="APPROVE"), name="clinic-time-off-approve"),
+    path("<uuid:clinic_id>/time-off-requests/<uuid:request_id>/reject/", ClinicTimeOffReviewView.as_view(decision="REJECT"), name="clinic-time-off-reject"),
 
     # Staff Management
     path("<uuid:clinic_id>/staff/", ClinicStaffListCreateView.as_view(), name="clinic-staff-list-create"),
