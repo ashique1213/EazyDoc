@@ -27,6 +27,9 @@ class NotificationType(models.TextChoices):
     REVIEW_RECEIVED = "REVIEW_RECEIVED", _("New Patient Review Received")
     REVIEW_RESPONSE_ADDED = "REVIEW_RESPONSE_ADDED", _("Doctor or Clinic Responded to Review")
     REVIEW_MODERATED = "REVIEW_MODERATED", _("Review Moderation Decision")
+    TIME_OFF_SUBMITTED = "TIME_OFF_SUBMITTED", _("Doctor Time-Off Request Submitted")
+    TIME_OFF_APPROVED = "TIME_OFF_APPROVED", _("Doctor Time-Off Request Approved")
+    TIME_OFF_REJECTED = "TIME_OFF_REJECTED", _("Doctor Time-Off Request Declined")
 
 
 class NotificationChannel(models.TextChoices):

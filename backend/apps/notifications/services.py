@@ -670,3 +670,71 @@ def handle_review_event(event_name: str, review_id: Any, **kwargs) -> None:
             action_url="/patient/reviews",
             idempotency_key=f"review_moderated_{review.id}_{new_status}_{timezone.now().strftime('%Y%m%d%H%M')}",
         )
+
+
+def handle_time_off_event(event_name: str, time_off_id: Any, **kwargs) -> None:
+    """
+    Dispatches tenant-safe notifications for doctor time-off request lifecycle events:
+    - time_off_submitted (notifies clinic owner)
+    - time_off_approved (notifies doctor)
+    - time_off_rejected (notifies doctor)
+    """
+    from apps.schedules.models import DoctorTimeOffRequest
+
+    try:
+        req = DoctorTimeOffRequest.objects.select_related(
+            "doctor", "doctor__user", "clinic", "clinic__owner", "reviewed_by"
+        ).get(id=time_off_id)
+    except DoctorTimeOffRequest.DoesNotExist:
+        logger.warning("DoctorTimeOffRequest %s not found for event '%s'", time_off_id, event_name)
+        return
+
+    clinic_tz = getattr(req.clinic, "timezone", "Asia/Kolkata") or "Asia/Kolkata"
+    start_str = format_clinic_datetime(req.start_datetime, clinic_tz)
+    end_str = format_clinic_datetime(req.end_datetime, clinic_tz)
+    doctor_user = getattr(req.doctor, "user", None)
+    clinic_owner = getattr(req.clinic, "owner", None)
+
+    if event_name == "time_off_submitted" and clinic_owner:
+        NotificationService.send_notification(
+            recipient=clinic_owner,
+            notification_type=NotificationType.TIME_OFF_SUBMITTED,
+            title=f"Time-Off Request: Dr. {req.doctor.full_name}",
+            message=(
+                f"Dr. {req.doctor.full_name} requested {req.get_leave_type_display().lower()} "
+                f"at {req.clinic.name} from {start_str} to {end_str}."
+            ),
+            related_object_type="time_off_request",
+            related_object_id=str(req.id),
+            action_url=f"/clinic/my-clinics/{req.clinic_id}",
+            idempotency_key=f"time_off_submitted_{req.id}",
+        )
+    elif event_name == "time_off_approved" and doctor_user:
+        NotificationService.send_notification(
+            recipient=doctor_user,
+            notification_type=NotificationType.TIME_OFF_APPROVED,
+            title="Time-Off Request Approved - EazyDoc",
+            message=(
+                f"Your {req.get_leave_type_display().lower()} request at {req.clinic.name} "
+                f"({start_str} to {end_str}) has been approved."
+            ),
+            related_object_type="time_off_request",
+            related_object_id=str(req.id),
+            action_url="/doctor/time-off",
+            idempotency_key=f"time_off_approved_{req.id}",
+        )
+    elif event_name == "time_off_rejected" and doctor_user:
+        reason_suffix = f" Note: {req.review_notes}" if req.review_notes else ""
+        NotificationService.send_notification(
+            recipient=doctor_user,
+            notification_type=NotificationType.TIME_OFF_REJECTED,
+            title="Time-Off Request Declined - EazyDoc",
+            message=(
+                f"Your {req.get_leave_type_display().lower()} request at {req.clinic.name} "
+                f"({start_str} to {end_str}) was declined.{reason_suffix}"
+            ),
+            related_object_type="time_off_request",
+            related_object_id=str(req.id),
+            action_url="/doctor/time-off",
+            idempotency_key=f"time_off_rejected_{req.id}",
+        )
