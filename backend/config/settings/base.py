@@ -223,6 +223,29 @@ CHANNEL_LAYERS = {
 # Structured Logging Configuration
 LOG_FORMAT = env("LOG_FORMAT", default="verbose")
 LOG_LEVEL = env("LOG_LEVEL", default="INFO")
+LOG_TO_FILE = env.bool("LOG_TO_FILE", default=False)
+LOG_FILE_PATH = env("LOG_FILE_PATH", default=str(BASE_DIR / "logs" / "eazydoc.log"))
+
+ACTIVE_LOG_HANDLERS = ["console"]
+LOGGING_HANDLERS = {
+    "console": {
+        "class": "logging.StreamHandler",
+        "formatter": LOG_FORMAT,
+        "filters": ["request_id", "sensitive_data"],
+    },
+}
+if LOG_TO_FILE:
+    Path(LOG_FILE_PATH).parent.mkdir(parents=True, exist_ok=True)
+    LOGGING_HANDLERS["file"] = {
+        "class": "logging.handlers.RotatingFileHandler",
+        "filename": LOG_FILE_PATH,
+        "maxBytes": 10 * 1024 * 1024,
+        "backupCount": 5,
+        "encoding": "utf-8",
+        "formatter": LOG_FORMAT,
+        "filters": ["request_id", "sensitive_data"],
+    }
+    ACTIVE_LOG_HANDLERS.append("file")
 
 LOGGING = {
     "version": 1,
@@ -248,41 +271,35 @@ LOGGING = {
             "style": "{",
         },
     },
-    "handlers": {
-        "console": {
-            "class": "logging.StreamHandler",
-            "formatter": LOG_FORMAT,
-            "filters": ["request_id", "sensitive_data"],
-        },
-    },
+    "handlers": LOGGING_HANDLERS,
     "loggers": {
         "django": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": "INFO",
             "propagate": False,
         },
         "django.request": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": "INFO",
             "propagate": False,
         },
         "django.security": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": "WARNING",
             "propagate": False,
         },
         "apps": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": LOG_LEVEL,
             "propagate": False,
         },
         "celery": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": "INFO",
             "propagate": False,
         },
         "security": {
-            "handlers": ["console"],
+            "handlers": ACTIVE_LOG_HANDLERS,
             "level": "INFO",
             "propagate": False,
         },

@@ -1,3 +1,4 @@
+import logging
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
@@ -8,6 +9,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User, UserRole, UserStatus
 from apps.audit_logs.services import log_audit_event
+
+logger = logging.getLogger(__name__)
 from apps.clinics.models import Clinic, ClinicStaff
 from apps.clinics.permissions import check_clinic_access
 from apps.clinics.management_serializers import (
@@ -64,7 +67,7 @@ class ClinicStaffListCreateView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
         except Exception:
-            pass
+            logger.warning("Subscription entitlement staff check failed for clinic %s", clinic.id, exc_info=True)
 
         serializer = ClinicStaffCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

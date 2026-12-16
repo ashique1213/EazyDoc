@@ -1,5 +1,8 @@
+import logging
 import os
 from django.db.models import Q
+
+logger = logging.getLogger(__name__)
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -447,8 +450,8 @@ class DoctorDocumentDeleteView(APIView):
         try:
             if document.file and os.path.isfile(document.file.path):
                 os.remove(document.file.path)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Failed to delete physical file for document %s: %s", pk, exc)
 
         document.delete()
         return Response({"success": True, "message": "Document removed successfully."}, status=status.HTTP_200_OK)

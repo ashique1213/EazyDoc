@@ -1,3 +1,4 @@
+import logging
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -9,6 +10,8 @@ from django.utils import timezone
 from apps.accounts.models import UserRole
 from apps.audit_logs.services import log_audit_event
 from .models import Clinic, ClinicStatus, DoctorClinic, DoctorClinicStatus
+
+logger = logging.getLogger(__name__)
 from .permissions import CanManageClinics, IsClinicOwner
 from .serializers import (
     ClinicCreateSerializer,
@@ -50,7 +53,7 @@ class ClinicListCreateView(APIView):
             from apps.subscriptions.services.lifecycle import SubscriptionLifecycleService
             SubscriptionLifecycleService.initialize_clinic_subscription(clinic, triggered_by=request.user)
         except Exception:
-            pass
+            logger.warning("Failed to initialize subscription for clinic %s", clinic.id, exc_info=True)
 
         log_audit_event(
             action="CLINIC_REGISTERED",
@@ -455,7 +458,7 @@ class ClinicDoctorInvitationView(APIView):
                             status=status.HTTP_403_FORBIDDEN,
                         )
                 except Exception:
-                    pass
+                    logger.warning("Subscription entitlement doctor check failed for clinic %s", clinic.id, exc_info=True)
 
                 previous_status = association.status
                 association.status = DoctorClinicStatus.INVITED
@@ -499,7 +502,7 @@ class ClinicDoctorInvitationView(APIView):
                             status=status.HTTP_403_FORBIDDEN,
                         )
                 except Exception:
-                    pass
+                    logger.warning("Subscription entitlement doctor check failed for clinic %s", clinic.id, exc_info=True)
 
                 association = DoctorClinic.objects.create(
                     doctor=doctor,
