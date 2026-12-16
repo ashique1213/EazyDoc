@@ -21,6 +21,9 @@ export interface ClinicSummary {
   id: string;
   name: string;
   slug: string;
+  branch_code?: string;
+  is_main_branch?: boolean;
+  organization_name?: string | null;
   email: string;
   phone: string;
   address_line_1: string;
@@ -29,6 +32,8 @@ export interface ClinicSummary {
   state: string;
   pincode: string;
   country: string;
+  timezone?: string;
+  is_publicly_bookable?: boolean;
   logo: string | null;
   status: string;
 }
@@ -49,6 +54,8 @@ export interface DoctorClinic {
   consultation_fee: string;
   follow_up_fee: string;
   appointment_duration_minutes: number;
+  active_shifts_count?: number;
+  schedule_status?: "CONFIGURED" | "UNCONFIGURED";
   accepted_at: string | null;
   rejected_at: string | null;
   removed_at: string | null;

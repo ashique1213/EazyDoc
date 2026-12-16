@@ -2,12 +2,19 @@ import { useState } from "react";
 import { AlertCircle, AlertTriangle, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDoctorReportUnavailability, useClinicReportUnavailability } from "./hooks";
-import type { Appointment } from "./types";
+
+interface UnavailabilityAppointmentSummary {
+  id: string;
+  booking_reference: string;
+  clinic: {
+    id: string;
+  };
+}
 
 interface ReportUnavailabilityModalProps {
   isOpen: boolean;
   onClose: () => void;
-  appointment: Appointment;
+  appointment: UnavailabilityAppointmentSummary;
   clinicScope?: boolean;
   onSuccess?: () => void;
 }
