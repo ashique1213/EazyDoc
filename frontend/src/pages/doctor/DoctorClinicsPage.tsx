@@ -26,6 +26,7 @@ import {
   useRejectClinicInvitation,
 } from "@/features/doctorClinics";
 import type { DoctorClinic } from "@/features/doctorClinics";
+import { PortalConfirmationDialog, useLeaveDoctorClinic } from "@/features/doctorPortal";
 
 export const DoctorClinicsPage: React.FC = () => {
   const {
@@ -42,9 +43,11 @@ export const DoctorClinicsPage: React.FC = () => {
 
   const acceptMutation = useAcceptClinicInvitation();
   const rejectMutation = useRejectClinicInvitation();
+  const leaveMutation = useLeaveDoctorClinic();
 
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [leavingAssociation, setLeavingAssociation] = useState<DoctorClinic | null>(null);
 
   const activeAssociations = allAssociations?.filter((a) => a.status === "ACTIVE") || [];
   const pastAssociations = allAssociations?.filter(
@@ -319,14 +322,29 @@ export const DoctorClinicsPage: React.FC = () => {
                   </div>
 
                   {/* Contact & Meta */}
-                  <div className="text-[11px] text-muted-foreground flex items-center justify-between pt-1 border-t">
-                    <span className="flex items-center gap-1">
-                      <Phone className="h-3 w-3" /> {assoc.clinic.phone}
-                    </span>
-                    <span>
-                      Affiliated since{" "}
-                      {assoc.accepted_at ? new Date(assoc.accepted_at).toLocaleDateString() : "recently"}
-                    </span>
+                  <div className="text-[11px] text-muted-foreground flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="flex items-center gap-1">
+                        <Phone className="h-3 w-3" /> {assoc.clinic.phone}
+                      </span>
+                      <Badge variant="outline" className="text-[10px]">
+                        Schedule: {assoc.schedule_status === "CONFIGURED" ? `${assoc.active_shifts_count ?? 0} Shifts` : "Unconfigured"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span>
+                        Joined {assoc.accepted_at ? new Date(assoc.accepted_at).toLocaleDateString() : "recently"}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setLeavingAssociation(assoc)}
+                        className="h-7 px-2 text-[11px] text-destructive hover:bg-destructive/10"
+                      >
+                        Leave Clinic
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -334,6 +352,39 @@ export const DoctorClinicsPage: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      <PortalConfirmationDialog
+        isOpen={Boolean(leavingAssociation)}
+        title="Leave Clinic Association"
+        description={`Confirm leaving ${leavingAssociation?.clinic.name}? Historical appointments remain intact and your other clinic affiliations will not be affected.`}
+        confirmLabel="Confirm Leave"
+        isLoading={leaveMutation.isPending}
+        onCancel={() => setLeavingAssociation(null)}
+        onConfirm={() => {
+          if (!leavingAssociation) return;
+          setActionError(null);
+          setActionSuccess(null);
+          leaveMutation.mutate(
+            { associationId: leavingAssociation.id },
+            {
+              onSuccess: () => {
+                setActionSuccess(`Ended affiliation with ${leavingAssociation.clinic.name}.`);
+                setLeavingAssociation(null);
+                refetchAssociations();
+              },
+              onError: (err: unknown) => {
+                const axiosErr = err as { response?: { data?: { detail?: string; message?: string } } };
+                setActionError(
+                  axiosErr.response?.data?.detail ||
+                    axiosErr.response?.data?.message ||
+                    "Could not leave clinic while upcoming appointments exist."
+                );
+                setLeavingAssociation(null);
+              },
+            }
+          );
+        }}
+      />
 
       {/* Section 3: Inactive / Past Associations (if any) */}
       {pastAssociations.length > 0 && (

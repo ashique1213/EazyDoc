@@ -5,8 +5,10 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
+  CalendarOff,
   Clock,
   Eye,
+  LayoutGrid,
   Loader2,
   Plus,
   Trash2,
@@ -18,6 +20,11 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useDoctorMe } from "@/features/doctors";
 import { useDoctorClinics } from "@/features/doctorClinics";
+import {
+  ClinicSelector,
+  DoctorScheduleCalendar,
+  type DoctorPortalClinicAssociation,
+} from "@/features/doctorPortal";
 import {
   useDoctorMasterSchedule,
   useDoctorUnavailabilities,
@@ -40,11 +47,41 @@ export const DoctorSchedulesPage: React.FC = () => {
 
   const deleteLeaveMutation = useDeleteUnavailability();
 
-  const [activeTab, setActiveTab] = useState<"calendar" | "leaves">("calendar");
+  const [activeTab, setActiveTab] = useState<"calendar" | "availability" | "leaves">("calendar");
+  const [selectedClinicId, setSelectedClinicId] = useState("");
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [previewDoctorClinicId, setPreviewDoctorClinicId] = useState<string | null>(null);
 
   const activeClinics = associations?.filter((a) => a.status === "ACTIVE") || [];
+  const selectorAssociations: DoctorPortalClinicAssociation[] = activeClinics.map((a) => ({
+    id: a.id,
+    status: a.status,
+    consultation_fee: a.consultation_fee,
+    follow_up_fee: a.follow_up_fee,
+    appointment_duration_minutes: a.appointment_duration_minutes,
+    invitation_message: a.invitation_message,
+    invited_by_name: null,
+    accepted_at: a.accepted_at,
+    rejected_at: a.rejected_at,
+    removed_at: a.removed_at,
+    created_at: a.created_at,
+    active_shifts_count: a.active_shifts_count ?? 0,
+    schedule_status: a.schedule_status ?? "UNCONFIGURED",
+    clinic: {
+      id: a.clinic.id,
+      name: a.clinic.name,
+      slug: a.clinic.slug,
+      branch_code: a.clinic.branch_code,
+      organization_name: a.clinic.organization_name,
+      address_line_1: a.clinic.address_line_1,
+      city: a.clinic.city,
+      state: a.clinic.state,
+      pincode: a.clinic.pincode,
+      phone: a.clinic.phone,
+      status: a.clinic.status,
+      timezone: a.clinic.timezone || "Asia/Kolkata",
+    },
+  }));
 
   const handleDeleteLeave = async (id: string) => {
     if (confirm("Are you sure you want to cancel this leave period?")) {
@@ -98,7 +135,18 @@ export const DoctorSchedulesPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <ClinicSelector
+            associations={selectorAssociations}
+            value={selectedClinicId}
+            onChange={setSelectedClinicId}
+          />
+          <Link to="/doctor/time-off">
+            <Button variant="outline" size="sm" className="text-xs gap-1.5 h-9">
+              <CalendarOff className="h-3.5 w-3.5 text-amber-600" />
+              Time-Off Requests
+            </Button>
+          </Link>
           <Button
             size="sm"
             onClick={() => setIsLeaveModalOpen(true)}
@@ -148,7 +196,7 @@ export const DoctorSchedulesPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center space-x-1 border-b pb-1">
+      <div className="flex flex-wrap items-center gap-1 border-b pb-1">
         <Button
           variant={activeTab === "calendar" ? "secondary" : "ghost"}
           size="sm"
@@ -157,6 +205,15 @@ export const DoctorSchedulesPage: React.FC = () => {
         >
           <Calendar className="h-3.5 w-3.5" />
           Multi-Clinic Master Calendar
+        </Button>
+        <Button
+          variant={activeTab === "availability" ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => setActiveTab("availability")}
+          className="text-xs gap-1.5 h-8 font-semibold"
+        >
+          <LayoutGrid className="h-3.5 w-3.5" />
+          Availability Slots (Day / Week / Month)
         </Button>
         <Button
           variant={activeTab === "leaves" ? "secondary" : "ghost"}
@@ -250,6 +307,10 @@ export const DoctorSchedulesPage: React.FC = () => {
             })}
           </div>
         </div>
+      )}
+
+      {activeTab === "availability" && (
+        <DoctorScheduleCalendar clinicId={selectedClinicId || undefined} />
       )}
 
       {/* Tab 2: Leaves Management */}
