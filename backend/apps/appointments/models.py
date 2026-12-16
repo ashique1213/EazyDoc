@@ -211,6 +211,7 @@ class Appointment(models.Model):
 
 class AppointmentHistoryEventType(models.TextChoices):
     CREATED = "CREATED", _("Appointment Created")
+    CONFIRMED = "CONFIRMED", _("Appointment Confirmed")
     PATIENT_CANCELLED = "PATIENT_CANCELLED", _("Patient Cancelled")
     CLINIC_CANCELLED = "CLINIC_CANCELLED", _("Clinic Cancelled")
     DOCTOR_UNAVAILABLE = "DOCTOR_UNAVAILABLE", _("Doctor Unavailability Reported")

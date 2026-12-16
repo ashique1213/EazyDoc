@@ -889,13 +889,58 @@ def report_doctor_unavailability_for_appointment(
         return locked_appt
 
 
-def complete_appointment(appointment: Appointment, user: User) -> Appointment:
-    """Marks an appointment as COMPLETED."""
-    if appointment.status == AppointmentStatus.CANCELLED:
-        raise InvalidAppointmentStateException(_("Cancelled appointments cannot be marked completed."))
-
+def confirm_appointment(appointment: Appointment, user: User, reason: str = "") -> Appointment:
+    """Confirms a PENDING_CONFIRMATION or RESCHEDULE_REQUIRED appointment."""
     with transaction.atomic():
         locked_appt = Appointment.objects.select_for_update().get(id=appointment.id)
+        if locked_appt.status in (
+            AppointmentStatus.CANCELLED,
+            AppointmentStatus.COMPLETED,
+            AppointmentStatus.NO_SHOW,
+        ):
+            raise InvalidAppointmentStateException(
+                _("Cannot confirm an appointment in status '%(status)s'.") % {"status": locked_appt.status}
+            )
+        if locked_appt.status == AppointmentStatus.CONFIRMED:
+            raise InvalidAppointmentStateException(_("This appointment is already confirmed."))
+
+        prev_status = locked_appt.status
+        locked_appt.status = AppointmentStatus.CONFIRMED
+        locked_appt.reschedule_required = False
+        locked_appt.save(update_fields=["status", "reschedule_required", "updated_at"])
+
+        AppointmentHistory.objects.create(
+            appointment=locked_appt,
+            event_type=AppointmentHistoryEventType.CONFIRMED,
+            previous_status=prev_status,
+            new_status=AppointmentStatus.CONFIRMED,
+            actor=user,
+            actor_role=getattr(user, "role", ""),
+            reason=reason.strip() if reason else _("Appointment confirmed."),
+        )
+
+        transaction.on_commit(
+            lambda: dispatch_appointment_event("appointment_confirmed", locked_appt.id)
+        )
+
+        return locked_appt
+
+
+def complete_appointment(appointment: Appointment, user: User) -> Appointment:
+    """Marks a confirmed consultation as COMPLETED, rejecting duplicate or invalid transitions."""
+    with transaction.atomic():
+        locked_appt = Appointment.objects.select_for_update().get(id=appointment.id)
+        if locked_appt.status == AppointmentStatus.COMPLETED:
+            raise InvalidAppointmentStateException(_("This appointment is already completed."))
+        if locked_appt.status in (
+            AppointmentStatus.CANCELLED,
+            AppointmentStatus.NO_SHOW,
+            AppointmentStatus.PENDING_CONFIRMATION,
+        ):
+            raise InvalidAppointmentStateException(
+                _("Appointments in status '%(status)s' cannot be marked completed.") % {"status": locked_appt.status}
+            )
+
         prev_status = locked_appt.status
         locked_appt.status = AppointmentStatus.COMPLETED
         locked_appt.save(update_fields=["status", "updated_at"])
@@ -918,12 +963,20 @@ def complete_appointment(appointment: Appointment, user: User) -> Appointment:
 
 
 def mark_no_show(appointment: Appointment, user: User) -> Appointment:
-    """Marks an appointment as NO_SHOW."""
-    if appointment.status in (AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED):
-        raise InvalidAppointmentStateException(_("Cannot mark a completed or cancelled appointment as No-Show."))
-
+    """Marks an unattended confirmed appointment as NO_SHOW."""
     with transaction.atomic():
         locked_appt = Appointment.objects.select_for_update().get(id=appointment.id)
+        if locked_appt.status == AppointmentStatus.NO_SHOW:
+            raise InvalidAppointmentStateException(_("This appointment is already marked No-Show."))
+        if locked_appt.status in (
+            AppointmentStatus.CANCELLED,
+            AppointmentStatus.COMPLETED,
+            AppointmentStatus.PENDING_CONFIRMATION,
+        ):
+            raise InvalidAppointmentStateException(
+                _("Appointments in status '%(status)s' cannot be marked as No-Show.") % {"status": locked_appt.status}
+            )
+
         prev_status = locked_appt.status
         locked_appt.status = AppointmentStatus.NO_SHOW
         locked_appt.save(update_fields=["status", "updated_at"])
