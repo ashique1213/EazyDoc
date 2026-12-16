@@ -276,3 +276,123 @@ class BlockedSlot(models.Model):
         doc_name = self.doctor_clinic.doctor.full_name if self.doctor_clinic_id else "Doctor"
         clinic_name = self.doctor_clinic.clinic.name if self.doctor_clinic_id else "Clinic"
         return f"Blocked: {doc_name} @ {clinic_name} on {self.date} at {self.start_time.strftime('%H:%M')}"
+
+
+class TimeOffRequestStatus(models.TextChoices):
+    """Approval lifecycle statuses for clinic-scoped doctor time-off requests."""
+    PENDING = "PENDING", _("Pending Clinic Review")
+    APPROVED = "APPROVED", _("Approved")
+    REJECTED = "REJECTED", _("Rejected")
+    CANCELLED = "CANCELLED", _("Cancelled by Doctor")
+
+
+class TimeOffLeaveType(models.TextChoices):
+    """Leave duration classification for time-off requests."""
+    FULL_DAY = "FULL_DAY", _("Full-Day Leave")
+    PARTIAL_DAY = "PARTIAL_DAY", _("Partial-Day Leave")
+    MULTI_DAY = "MULTI_DAY", _("Multiple-Day Leave")
+    TEMPORARY_UNAVAILABILITY = "TEMPORARY_UNAVAILABILITY", _("Temporary Unavailability")
+
+
+class DoctorTimeOffRequest(models.Model):
+    """
+    Clinic-scoped time-off or unavailability request submitted by a doctor for
+    clinic owner / authorized staff review.
+    Approving creates a synced DoctorUnavailability entry and routes overlapping
+    confirmed appointments through the standard unavailability resolution workflow.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    doctor = models.ForeignKey(
+        "doctors.Doctor",
+        on_delete=models.CASCADE,
+        related_name="time_off_requests",
+        verbose_name=_("doctor"),
+        db_index=True,
+    )
+    clinic = models.ForeignKey(
+        "clinics.Clinic",
+        on_delete=models.CASCADE,
+        related_name="doctor_time_off_requests",
+        verbose_name=_("clinic or branch"),
+        db_index=True,
+    )
+    doctor_clinic = models.ForeignKey(
+        "clinics.DoctorClinic",
+        on_delete=models.CASCADE,
+        related_name="time_off_requests",
+        verbose_name=_("doctor-clinic association"),
+        db_index=True,
+    )
+    leave_type = models.CharField(
+        _("leave type"),
+        max_length=30,
+        choices=TimeOffLeaveType.choices,
+        default=TimeOffLeaveType.FULL_DAY,
+    )
+    start_datetime = models.DateTimeField(_("start datetime (UTC)"), db_index=True)
+    end_datetime = models.DateTimeField(_("end datetime (UTC)"), db_index=True)
+    reason = models.CharField(
+        _("reason category"),
+        max_length=50,
+        choices=UnavailabilityReason.choices,
+        default=UnavailabilityReason.PERSONAL,
+    )
+    notes = models.TextField(_("request details / reason"), blank=True, default="", max_length=1000)
+    status = models.CharField(
+        _("request status"),
+        max_length=20,
+        choices=TimeOffRequestStatus.choices,
+        default=TimeOffRequestStatus.PENDING,
+        db_index=True,
+    )
+    reviewed_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_time_off_requests",
+        verbose_name=_("reviewed by"),
+    )
+    reviewed_at = models.DateTimeField(_("reviewed at"), null=True, blank=True)
+    review_notes = models.TextField(_("reviewer notes"), blank=True, default="", max_length=1000)
+    unavailability = models.OneToOneField(
+        DoctorUnavailability,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_time_off_request",
+        verbose_name=_("synced unavailability period"),
+    )
+    created_at = models.DateTimeField(_("created at"), auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(_("updated at"), auto_now=True)
+
+    class Meta:
+        db_table = "schedules_doctortimeoffrequest"
+        verbose_name = _("doctor time-off request")
+        verbose_name_plural = _("doctor time-off requests")
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(start_datetime__lt=models.F("end_datetime")),
+                name="valid_time_off_request_datetimes",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=TimeOffRequestStatus.values),
+                name="valid_time_off_request_status",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["doctor", "status", "start_datetime"]),
+            models.Index(fields=["clinic", "status", "start_datetime"]),
+        ]
+
+    def __str__(self) -> str:
+        doc_name = self.doctor.full_name if self.doctor_id else "Doctor"
+        clinic_name = self.clinic.name if self.clinic_id else "Clinic"
+        return f"TimeOff[{self.status}] {doc_name} @ {clinic_name} ({self.start_datetime:%Y-%m-%d})"
+
+    def clean(self):
+        super().clean()
+        if self.start_datetime and self.end_datetime and self.start_datetime >= self.end_datetime:
+            raise ValidationError({"end_datetime": _("End datetime must be strictly after start datetime.")})

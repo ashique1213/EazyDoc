@@ -1,5 +1,10 @@
 from django.contrib import admin
-from .models import BlockedSlot, DoctorSchedule, DoctorUnavailability
+from .models import (
+    BlockedSlot,
+    DoctorSchedule,
+    DoctorTimeOffRequest,
+    DoctorUnavailability,
+)
 
 
 @admin.register(DoctorSchedule)
@@ -65,3 +70,21 @@ class BlockedSlotAdmin(admin.ModelAdmin):
         "reason",
     )
     readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(DoctorTimeOffRequest)
+class DoctorTimeOffRequestAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "doctor",
+        "clinic",
+        "leave_type",
+        "status",
+        "start_datetime",
+        "end_datetime",
+        "reviewed_by",
+        "created_at",
+    )
+    list_filter = ("status", "leave_type", "clinic")
+    search_fields = ("doctor__full_name", "clinic__name", "notes")
+    readonly_fields = ("created_at", "updated_at", "reviewed_at")
