@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -10,6 +11,10 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from config.validators import parse_date_param, validate_date_range
+
+logger = logging.getLogger(__name__)
 
 from apps.accounts.permissions import IsAuthenticatedUser, IsClinicStaffOrOwner, IsDoctor
 from apps.appointments.models import Appointment, AppointmentStatus
@@ -205,15 +210,15 @@ class DoctorPortalAppointmentsListView(APIView):
         if payment_status and payment_status != "ALL":
             qs = qs.filter(payment_status=payment_status)
 
-        single_date = parse_date(request.query_params.get("date") or "")
+        single_date = parse_date_param(request.query_params.get("date"), "date")
         if single_date:
             qs = qs.filter(start_at__date=single_date)
 
-        date_from = parse_date(request.query_params.get("date_from") or "")
+        date_from = parse_date_param(request.query_params.get("date_from"), "date_from")
+        date_to = parse_date_param(request.query_params.get("date_to"), "date_to")
+        validate_date_range(date_from, date_to)
         if date_from:
             qs = qs.filter(start_at__date__gte=date_from)
-
-        date_to = parse_date(request.query_params.get("date_to") or "")
         if date_to:
             qs = qs.filter(start_at__date__lte=date_to)
 
@@ -559,8 +564,9 @@ class DoctorEarningsOverviewView(APIView):
     def get(self, request):
         doctor = _get_authenticated_doctor(request)
         clinic_id = request.query_params.get("clinic_id")
-        date_from = parse_date(request.query_params.get("date_from") or "")
-        date_to = parse_date(request.query_params.get("date_to") or "")
+        date_from = parse_date_param(request.query_params.get("date_from"), "date_from")
+        date_to = parse_date_param(request.query_params.get("date_to"), "date_to")
+        validate_date_range(date_from, date_to)
         payload = get_doctor_earnings_overview(
             doctor=doctor, clinic_id=clinic_id, date_from=date_from, date_to=date_to
         )
@@ -576,8 +582,9 @@ class DoctorEarningsBreakdownView(APIView):
     def get(self, request):
         doctor = _get_authenticated_doctor(request)
         clinic_id = request.query_params.get("clinic_id")
-        date_from = parse_date(request.query_params.get("date_from") or "")
-        date_to = parse_date(request.query_params.get("date_to") or "")
+        date_from = parse_date_param(request.query_params.get("date_from"), "date_from")
+        date_to = parse_date_param(request.query_params.get("date_to"), "date_to")
+        validate_date_range(date_from, date_to)
         payload = get_doctor_earnings_breakdown(
             doctor=doctor, clinic_id=clinic_id, date_from=date_from, date_to=date_to
         )

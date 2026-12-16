@@ -228,7 +228,7 @@ class DoctorProfileUpdateSerializer(serializers.ModelSerializer):
         allow_null=True,
         validators=[validate_doctor_photo],
     )
-    years_of_experience = serializers.IntegerField(min_value=0, required=False)
+    years_of_experience = serializers.IntegerField(min_value=0, max_value=80, required=False)
 
     class Meta:
         model = Doctor
@@ -245,6 +245,30 @@ class DoctorProfileUpdateSerializer(serializers.ModelSerializer):
             "consultation_preferences",
             "profile_photo",
         ]
+
+    def validate_full_name(self, value: str) -> str:
+        if value is not None and not value.strip():
+            raise serializers.ValidationError(_("Full name cannot be empty."))
+        return value.strip() if value else value
+
+    def validate_specialization(self, value: str) -> str:
+        if value is not None and not value.strip():
+            raise serializers.ValidationError(_("Specialization cannot be empty."))
+        return value.strip() if value else value
+
+    def validate_qualifications(self, value: str) -> str:
+        if value is not None and not value.strip():
+            raise serializers.ValidationError(_("Qualifications cannot be empty."))
+        return value.strip() if value else value
+
+    def validate_consultation_preferences(self, value):
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise serializers.ValidationError(_("Consultation preferences must be a JSON object."))
+        if len(value) > 50:
+            raise serializers.ValidationError(_("Consultation preferences cannot contain more than 50 keys."))
+        return value
 
     def validate_registration_number(self, value: str) -> str:
         if value:

@@ -1,6 +1,8 @@
 from decimal import Decimal
 from typing import Any, Dict, Optional
 from zoneinfo import ZoneInfo
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from apps.accounts.models import User, UserStatus
@@ -384,6 +386,35 @@ class PatientProfileUpdateSerializer(serializers.Serializer):
     emergency_contact_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     emergency_contact_phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
     emergency_contact_relation = serializers.CharField(max_length=80, required=False, allow_blank=True)
+
+    def validate_first_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError(_("First name cannot be blank."))
+        return cleaned
+
+    def validate_last_name(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError(_("Last name cannot be blank."))
+        return cleaned
+
+    def validate_phone(self, value):
+        from config.validators import validate_optional_phone
+        return validate_optional_phone(value)
+
+    def validate_emergency_contact_phone(self, value):
+        from config.validators import validate_optional_phone
+        return validate_optional_phone(value)
+
+    def validate_postal_code(self, value):
+        from config.validators import validate_optional_postal_code
+        return validate_optional_postal_code(value)
+
+    def validate_date_of_birth(self, value):
+        if value and value > timezone.now().date():
+            raise serializers.ValidationError(_("Date of birth cannot be in the future."))
+        return value
 
     def validate(self, attrs):
         forbidden_keys = {"role", "status", "is_verified", "is_staff", "is_superuser", "is_active"}

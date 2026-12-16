@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
 import pytz
@@ -5,10 +6,14 @@ from django.conf import settings
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from config.validators import parse_date_param, parse_int_param, parse_uuid_param, validate_date_range
+
+logger = logging.getLogger(__name__)
 
 from apps.accounts.models import User, UserRole
 from apps.accounts.permissions import IsSuperAdmin
@@ -48,9 +53,13 @@ class AdminDashboardSummaryView(APIView):
         now_local = now_utc.astimezone(local_tz)
         today_local = now_local.date()
 
-        clinic_id = request.query_params.get("clinic_id")
-        date_from = request.query_params.get("date_from")
-        date_to = request.query_params.get("date_to")
+        clinic_id_uuid = parse_uuid_param(request.query_params.get("clinic_id"), "clinic_id")
+        clinic_id = str(clinic_id_uuid) if clinic_id_uuid else None
+        df = parse_date_param(request.query_params.get("date_from"), "date_from")
+        dt = parse_date_param(request.query_params.get("date_to"), "date_to")
+        validate_date_range(df, dt)
+        date_from = df.isoformat() if df else None
+        date_to = dt.isoformat() if dt else None
 
         # 1. Clinic Metrics
         clinic_qs = Clinic.objects.all()
@@ -235,13 +244,14 @@ class AdminAppointmentsTrendView(APIView):
         responses={200: list},
     )
     def get(self, request):
-        days = int(request.query_params.get("days", 14))
-        days = min(max(days, 3), 90)
+        days = parse_int_param(
+            request.query_params.get("days"), "days", default=14, min_value=3, max_value=90
+        )
 
         end_date = timezone.now().date()
         start_date = end_date - timedelta(days=days - 1)
 
-        clinic_id = request.query_params.get("clinic_id")
+        clinic_id = parse_uuid_param(request.query_params.get("clinic_id"), "clinic_id")
 
         qs = Appointment.objects.filter(start_at__date__gte=start_date, start_at__date__lte=end_date)
         if clinic_id:
@@ -291,13 +301,14 @@ class AdminFinancialSummaryView(APIView):
         responses={200: dict},
     )
     def get(self, request):
-        days = int(request.query_params.get("days", 14))
-        days = min(max(days, 3), 90)
+        days = parse_int_param(
+            request.query_params.get("days"), "days", default=14, min_value=3, max_value=90
+        )
 
         end_date = timezone.now().date()
         start_date = end_date - timedelta(days=days - 1)
 
-        clinic_id = request.query_params.get("clinic_id")
+        clinic_id = parse_uuid_param(request.query_params.get("clinic_id"), "clinic_id")
 
         p_qs = Payment.objects.all()
         if clinic_id:

@@ -24,6 +24,7 @@ from apps.subscriptions.serializers import (
 )
 from apps.subscriptions.services.analytics import SubscriptionAnalyticsService
 from apps.subscriptions.services.lifecycle import SubscriptionLifecycleService
+from config.validators import parse_int_param
 
 logger = logging.getLogger("apps.subscriptions")
 
@@ -247,6 +248,8 @@ class AdminSubscriptionAuditEventsView(APIView):
         description="Returns stream of recent subscription lifecycle events across all clinics.",
     )
     def get(self, request):
-        limit = int(request.query_params.get("limit", 50))
+        limit = parse_int_param(
+            request.query_params.get("limit"), "limit", default=50, min_value=1, max_value=200
+        )
         events = SubscriptionAnalyticsService.get_recent_subscription_events(limit=limit)
         return Response({"success": True, "data": events}, status=status.HTTP_200_OK)

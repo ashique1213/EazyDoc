@@ -1,8 +1,11 @@
+import logging
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
+
+from config.validators import parse_uuid_param
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
@@ -31,21 +34,25 @@ from apps.schedules.models import (
 from apps.schedules.services import generate_doctor_availability_slots
 from apps.doctors.models import Doctor
 
+logger = logging.getLogger(__name__)
+
 
 def _safe_zone(tz_name: Optional[str]) -> ZoneInfo:
     try:
         return ZoneInfo(tz_name or "Asia/Kolkata")
     except Exception:
+        logger.warning("Unknown clinic timezone '%s', falling back to Asia/Kolkata", tz_name)
         return ZoneInfo("Asia/Kolkata")
 
 
 def _validate_doctor_clinic_scope(doctor: Doctor, clinic_id: Optional[str]) -> Optional[DoctorClinic]:
-    """Ensures optional clinic_id belongs to an association owned by this doctor."""
-    if not clinic_id:
+    """Ensures optional clinic_id is a valid UUID belonging to an association owned by this doctor."""
+    parsed_id = parse_uuid_param(clinic_id, "clinic_id")
+    if not parsed_id:
         return None
     assoc = (
         DoctorClinic.objects.select_related("clinic", "clinic__organization")
-        .filter(doctor=doctor, clinic_id=clinic_id)
+        .filter(doctor=doctor, clinic_id=parsed_id)
         .first()
     )
     if not assoc:

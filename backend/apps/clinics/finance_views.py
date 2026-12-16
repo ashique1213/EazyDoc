@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
@@ -12,6 +13,9 @@ from apps.clinics.dashboard_views import get_clinic_date_bounds
 from apps.clinics.models import Clinic, ClinicStaffPermission
 from apps.clinics.permissions import check_clinic_access
 from apps.payments.models import CommissionRecord, Payment, PaymentStatus
+from config.validators import parse_int_param
+
+logger = logging.getLogger(__name__)
 
 
 class ClinicFinanceSummaryView(APIView):
@@ -170,8 +174,12 @@ class ClinicFinancePaymentsListView(APIView):
                 | Q(gateway_order_id__icontains=search_val)
             )
 
-        page_number = int(request.query_params.get("page", 1))
-        page_size = min(int(request.query_params.get("page_size", 20)), 100)
+        page_number = parse_int_param(
+            request.query_params.get("page"), "page", default=1, min_value=1
+        )
+        page_size = parse_int_param(
+            request.query_params.get("page_size"), "page_size", default=20, min_value=1, max_value=100
+        )
 
         paginator = Paginator(qs, page_size)
         page_obj = paginator.get_page(page_number)

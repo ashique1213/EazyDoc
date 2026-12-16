@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
@@ -13,6 +14,10 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from config.validators import parse_date_param, parse_int_param, parse_uuid_param, validate_date_range
+
+logger = logging.getLogger(__name__)
 
 from apps.accounts.permissions import IsAuthenticatedUser, IsPatient
 from apps.appointments.models import Appointment, AppointmentStatus
@@ -86,8 +91,10 @@ class PatientActivityListView(APIView):
 
     @extend_schema(summary="Patient Activity Timeline", responses={200: dict})
     def get(self, request):
-        page = max(1, int(request.query_params.get("page", 1) or 1))
-        page_size = min(50, max(1, int(request.query_params.get("page_size", 20) or 20)))
+        page = parse_int_param(request.query_params.get("page"), "page", default=1, min_value=1)
+        page_size = parse_int_param(
+            request.query_params.get("page_size"), "page_size", default=20, min_value=1, max_value=50
+        )
 
         all_items = get_patient_activity_items(request.user, limit=200)
         total = len(all_items)
@@ -165,31 +172,24 @@ class PatientAppointmentsListView(APIView):
         if pay_status and pay_status != "ALL":
             qs = qs.filter(payment_status=pay_status)
 
-        doctor_id = request.query_params.get("doctor_id")
+        doctor_id = parse_uuid_param(request.query_params.get("doctor_id"), "doctor_id")
         if doctor_id:
-            try:
-                qs = qs.filter(doctor_id=uuid.UUID(str(doctor_id)))
-            except ValueError:
-                pass
+            qs = qs.filter(doctor_id=doctor_id)
 
-        clinic_id = request.query_params.get("clinic_id") or request.query_params.get("branch_id")
+        clinic_id = parse_uuid_param(
+            request.query_params.get("clinic_id") or request.query_params.get("branch_id"),
+            "clinic_id",
+        )
         if clinic_id:
-            try:
-                qs = qs.filter(clinic_id=uuid.UUID(str(clinic_id)))
-            except ValueError:
-                pass
+            qs = qs.filter(clinic_id=clinic_id)
 
-        date_from = request.query_params.get("date_from")
-        if date_from:
-            df = parse_date(date_from)
-            if df:
-                qs = qs.filter(start_at__date__gte=df)
-
-        date_to = request.query_params.get("date_to")
-        if date_to:
-            dt = parse_date(date_to)
-            if dt:
-                qs = qs.filter(start_at__date__lte=dt)
+        df = parse_date_param(request.query_params.get("date_from"), "date_from")
+        dt = parse_date_param(request.query_params.get("date_to"), "date_to")
+        validate_date_range(df, dt)
+        if df:
+            qs = qs.filter(start_at__date__gte=df)
+        if dt:
+            qs = qs.filter(start_at__date__lte=dt)
 
         search = (request.query_params.get("search") or "").strip()[:100]
         if search:
